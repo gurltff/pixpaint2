@@ -1,0 +1,2639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Skribbl — Draw, Guess &amp; Have Fun!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════
+   Skribbl Ultimate — CSS
+   Font: Fredoka One (display) + Nunito (body)
+   ═══════════════════════════════════════════════ */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg1: #3d1f00; --bg2: #8B4513; --bg3: #5C3317;
+  --acc: #e8a020; --btn: #c0392b; --btn2: #2e6ab5;
+  --card: #231a0e; --cardb: #5a3e28;
+  --inp: #1a100a; --inpb: #4a3020; --tx: #f0e6d3;
+  --radius: 14px; --radius-sm: 8px; --radius-lg: 20px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  --shadow-sm: 0 2px 12px rgba(0,0,0,0.3);
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Nunito', sans-serif;
+  overflow-x: hidden;
+}
+
+body {
+  background: linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 50%, var(--bg3) 100%);
+  color: var(--tx);
+  min-height: 100vh;
+  transition: background 0.5s;
+}
+
+/* ── Background canvas ── */
+#bg-canvas {
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 0;
+  opacity: 0.35;
+}
+#confetti-canvas {
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 9999;
+}
+
+/* ── App wrapper ── */
+.app {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  padding: 12px 14px 20px;
+}
+
+/* ══════════════════════════════
+   TOAST NOTIFICATIONS
+══════════════════════════════ */
+#toast-container {
+  position: fixed; top: 70px; right: 16px;
+  z-index: 10000; display: flex; flex-direction: column; gap: 8px;
+}
+.toast {
+  padding: 10px 18px; border-radius: 10px;
+  font-size: 13px; font-weight: 700;
+  color: #fff; max-width: 260px;
+  animation: toast-in 0.3s ease, toast-out 0.3s ease 2.7s forwards;
+  box-shadow: var(--shadow-sm);
+}
+.toast-success { background: #27ae60; }
+.toast-info    { background: #2980b9; }
+.toast-correct { background: #8e44ad; }
+.toast-warn    { background: #e67e22; }
+@keyframes toast-in  { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes toast-out { from { opacity: 1; } to { opacity: 0; transform: translateX(120%); } }
+
+/* ══════════════════════════════
+   THEME BAR
+══════════════════════════════ */
+.theme-bar {
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px; margin-bottom: 14px; flex-wrap: wrap;
+}
+.tpreset, .tcustom {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  cursor: pointer; transition: transform 0.2s;
+}
+.tpreset:hover, .tcustom:hover { transform: translateY(-4px); }
+.tring {
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 3px solid transparent;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; transition: all 0.2s;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.4);
+}
+.tpreset.active .tring { border-color: #fff; transform: scale(1.18); box-shadow: 0 0 0 3px rgba(255,255,255,0.2); }
+.tcustom-ring {
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 3px dashed rgba(255,255,255,0.45);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; background: rgba(255,255,255,0.06);
+  transition: all 0.2s;
+}
+.tcustom.active .tcustom-ring { border-color: #fff; border-style: solid; }
+.tlabel { font-size: 9px; font-weight: 800; opacity: 0.65; letter-spacing: 0.3px; text-align: center; }
+.tsep { width: 1px; height: 38px; background: rgba(255,255,255,0.18); margin: 0 4px; }
+.sound-btn {
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 50%; width: 40px; height: 40px;
+  font-size: 17px; cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center;
+}
+.sound-btn:hover { background: rgba(255,255,255,0.15); transform: scale(1.1); }
+.sound-btn.muted { opacity: 0.4; }
+
+/* ══════════════════════════════
+   CUSTOM THEME PANEL
+══════════════════════════════ */
+.custom-panel {
+  border-radius: var(--radius); padding: 16px 18px; margin-bottom: 14px;
+  max-width: 540px; margin-left: auto; margin-right: auto;
+  background: var(--card); border: 1px solid var(--cardb);
+  box-shadow: var(--shadow);
+  animation: pop 0.25s ease;
+}
+.cp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.cp-head span { font-size: 14px; font-weight: 800; }
+.cp-close { background: none; border: none; color: var(--tx); font-size: 16px; cursor: pointer; opacity: 0.6; }
+.cp-close:hover { opacity: 1; }
+.cp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.cp-item { display: flex; flex-direction: column; gap: 4px; }
+.cp-label { font-size: 10px; font-weight: 700; opacity: 0.6; }
+.cp-row { display: flex; align-items: center; gap: 6px; }
+.cp-swatch { width: 28px; height: 28px; border-radius: 7px; border: 2px solid rgba(255,255,255,0.3); cursor: pointer; flex-shrink: 0; padding: 0; transition: transform 0.12s; }
+.cp-swatch:hover { transform: scale(1.1); }
+.cp-hex { flex: 1; width: 0; font-size: 11px; padding: 4px 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: inherit; outline: none; font-family: monospace; }
+.cp-preview-label { font-size: 10px; opacity: 0.5; margin: 12px 0 5px; }
+.theme-preview { display: flex; gap: 6px; flex-wrap: wrap; }
+.cp-apply { width: 100%; padding: 10px; border-radius: 10px; border: none; cursor: pointer; font-size: 13px; font-weight: 800; margin-top: 12px; background: var(--btn); color: #fff; transition: all 0.15s; font-family: 'Nunito', sans-serif; }
+.cp-apply:hover { filter: brightness(1.15); transform: translateY(-1px); }
+
+/* ══════════════════════════════
+   HOME SCREEN
+══════════════════════════════ */
+.home-wrap {
+  max-width: 460px; margin: 0 auto;
+  display: flex; flex-direction: column; align-items: center; gap: 20px;
+}
+.home-logo-area { text-align: center; }
+.home-icon {
+  font-size: 64px; display: block; margin-bottom: 6px;
+  animation: float 3s ease-in-out infinite;
+  filter: drop-shadow(0 6px 16px rgba(0,0,0,0.4));
+}
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+.home-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 52px; color: var(--acc);
+  text-shadow: 3px 3px 0 rgba(0,0,0,0.3);
+  letter-spacing: 1px; line-height: 1;
+}
+.home-tagline { font-size: 14px; opacity: 0.6; font-weight: 700; letter-spacing: 3px; margin-top: 4px; }
+
+.home-card {
+  width: 100%; background: var(--card); border-radius: var(--radius-lg);
+  padding: 24px; border: 1px solid var(--cardb);
+  box-shadow: var(--shadow);
+}
+
+.lbl { font-size: 11px; font-weight: 800; opacity: 0.6; margin-bottom: 6px; letter-spacing: 0.8px; text-transform: uppercase; }
+
+.av-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin-bottom: 16px; }
+.av {
+  font-size: 20px; width: 36px; height: 36px; border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; border: 2px solid transparent;
+  transition: transform 0.15s, border-color 0.15s;
+  background: var(--inp);
+}
+.av:hover { transform: scale(1.2); }
+.av.sel { border-color: var(--acc); transform: scale(1.15); box-shadow: 0 0 0 3px rgba(255,255,255,0.15); }
+
+.inp {
+  width: 100%; padding: 12px 16px; border-radius: var(--radius-sm);
+  font-size: 15px; font-weight: 700; border: 2px solid var(--inpb);
+  outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+  margin-bottom: 10px; background: var(--inp); color: var(--tx);
+  font-family: 'Nunito', sans-serif;
+}
+.inp:focus { border-color: var(--acc); box-shadow: 0 0 0 3px rgba(232,160,32,0.15); }
+.inp::placeholder { opacity: 0.35; font-weight: 600; }
+.room-inp { text-align: center; letter-spacing: 6px; font-size: 18px; font-weight: 900; text-transform: uppercase; }
+
+/* game mode picker */
+.home-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.mode-card {
+  background: var(--inp); border: 2px solid var(--inpb);
+  border-radius: var(--radius-sm); padding: 10px 6px; text-align: center;
+  cursor: pointer; transition: all 0.18s;
+}
+.mode-card:hover { border-color: var(--acc); transform: translateY(-2px); }
+.mode-card.active { border-color: var(--acc); background: rgba(232,160,32,0.12); }
+.mode-icon { font-size: 22px; }
+.mode-name { font-size: 12px; font-weight: 800; margin: 3px 0 2px; }
+.mode-desc { font-size: 10px; opacity: 0.55; font-weight: 700; }
+
+.btn {
+  width: 100%; padding: 13px; border-radius: var(--radius-sm);
+  font-size: 15px; font-weight: 800; border: none; cursor: pointer;
+  transition: all 0.18s; display: flex; align-items: center; justify-content: center; gap: 7px;
+  color: #fff; font-family: 'Nunito', sans-serif; letter-spacing: 0.3px;
+}
+.btn:hover { transform: translateY(-2px); filter: brightness(1.12); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+.btn:active { transform: translateY(0); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; filter: none; box-shadow: none; }
+.bp { background: var(--btn); }
+.bs { background: var(--btn2); }
+.home-cta { font-size: 17px; padding: 15px; margin-bottom: 12px; }
+.btn-icon { font-size: 14px; }
+
+.divider { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+.dl { flex: 1; height: 1px; background: var(--acc); opacity: 0.2; }
+.dt { font-size: 10px; font-weight: 800; opacity: 0.45; letter-spacing: 2px; }
+
+.join-row { display: flex; gap: 8px; }
+.join-row .inp { margin-bottom: 0; flex: 1; }
+.join-row .btn { width: auto; padding: 12px 20px; flex-shrink: 0; }
+
+/* ══════════════════════════════
+   LOBBY SCREEN
+══════════════════════════════ */
+.lobby-wrap {
+  max-width: 520px; margin: 0 auto;
+  background: var(--card); border-radius: var(--radius-lg);
+  border: 1px solid var(--cardb); box-shadow: var(--shadow);
+  overflow: hidden; animation: pop 0.3s ease;
+}
+.lobby-header { padding: 22px 24px 16px; border-bottom: 1px solid var(--cardb); }
+.lobby-title { font-family: 'Fredoka One', cursive; font-size: 26px; color: var(--acc); }
+.lobby-sub { font-size: 13px; opacity: 0.55; margin-top: 2px; }
+.lobby-body { padding: 20px 24px; display: flex; gap: 20px; }
+.room-code-block { text-align: center; }
+.rcode-label { font-size: 10px; font-weight: 800; opacity: 0.5; letter-spacing: 1px; margin-bottom: 6px; }
+.rcode {
+  font-family: 'Fredoka One', cursive; font-size: 32px;
+  letter-spacing: 8px; padding: 12px 16px; border-radius: var(--radius-sm);
+  cursor: pointer; background: var(--inp); color: var(--acc);
+  border: 2px dashed var(--acc); transition: all 0.18s; user-select: none;
+}
+.rcode:hover { background: rgba(232,160,32,0.08); }
+.rcode-hint { font-size: 9px; opacity: 0.35; margin-top: 4px; }
+.lobby-players-wrap { flex: 1; }
+.lobby-players-title { font-size: 11px; font-weight: 800; opacity: 0.5; letter-spacing: 0.8px; margin-bottom: 8px; }
+.lobby-footer { padding: 16px 24px 22px; border-top: 1px solid var(--cardb); }
+.game-settings { font-size: 12px; opacity: 0.5; margin-bottom: 12px; font-weight: 700; }
+.lobby-start { font-size: 17px; padding: 15px; }
+.wait-msg { text-align: center; opacity: 0.45; font-size: 13px; margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; }
+.wait-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--acc); animation: pulse 1.2s ease-in-out infinite; display: inline-block; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+
+.pchip {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  border-radius: var(--radius-sm); margin-bottom: 5px;
+  background: var(--inp); border: 1px solid var(--inpb);
+  transition: border-color 0.2s;
+}
+.pchip:hover { border-color: rgba(255,255,255,0.2); }
+
+/* ══════════════════════════════
+   GAME SCREEN
+══════════════════════════════ */
+.game-layout {
+  display: grid;
+  grid-template-columns: 160px 1fr 260px;
+  gap: 10px;
+  max-width: 1100px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+/* Players sidebar */
+.players-sidebar {
+  background: var(--card); border-radius: var(--radius);
+  border: 1px solid var(--cardb); overflow: hidden;
+}
+.sidebar-title { font-size: 10px; font-weight: 800; letter-spacing: 1px; opacity: 0.5; padding: 10px 12px 6px; }
+
+.player-entry {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 12px; transition: background 0.15s;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.player-entry.is-drawing { background: rgba(232,160,32,0.08); }
+.player-entry.guessed { opacity: 0.5; }
+.pe-rank { font-size: 12px; font-weight: 900; min-width: 18px; color: var(--acc); }
+.pe-av { font-size: 18px; flex-shrink: 0; }
+.pe-info { flex: 1; min-width: 0; }
+.pe-name { font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pe-score { font-size: 10px; opacity: 0.5; font-weight: 700; }
+.pe-badge { font-size: 10px; flex-shrink: 0; }
+.score-gain { font-size: 10px; color: #56f49a; font-weight: 800; animation: score-pop 1s ease forwards; }
+@keyframes score-pop { 0%{transform:translateY(0);opacity:1} 100%{transform:translateY(-20px);opacity:0} }
+
+/* canvas column */
+.canvas-col { display: flex; flex-direction: column; gap: 0; }
+
+/* topbar */
+.game-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px; background: var(--card);
+  border: 1px solid var(--cardb); border-bottom: none;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.round-pill {
+  background: var(--inp); border: 1px solid var(--inpb);
+  padding: 5px 12px; border-radius: 20px;
+  font-size: 12px; font-weight: 800;
+}
+.topbar-center { text-align: center; flex: 1; }
+.word-label { font-size: 11px; opacity: 0.55; font-weight: 700; }
+.word-display {
+  font-family: 'Fredoka One', cursive; font-size: 24px;
+  color: var(--acc); letter-spacing: 6px;
+  transition: all 0.3s; min-height: 36px;
+}
+.word-length { font-size: 10px; opacity: 0.4; font-weight: 700; margin-top: 1px; }
+
+/* circular timer */
+.timer-wrap { position: relative; width: 46px; height: 46px; flex-shrink: 0; }
+.timer-svg { width: 46px; height: 46px; transform: rotate(-90deg); }
+.timer-bg { fill: none; stroke: var(--inpb); stroke-width: 4; }
+.timer-ring { fill: none; stroke: var(--acc); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 113; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear, stroke 0.3s; }
+.timer-ring.urgent { stroke: #e74c3c; }
+.timer-num {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 900; color: var(--acc);
+}
+.timer-num.urgent { color: #e74c3c; }
+
+/* canvas */
+.canvas-wrap {
+  position: relative; overflow: hidden;
+  border-left: 1px solid var(--cardb);
+  border-right: 1px solid var(--cardb);
+}
+#g-canvas { display: block; width: 100%; background: #fff; cursor: crosshair; }
+
+.drawing-indicator {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,0.65); color: #fff;
+  padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 700;
+  backdrop-filter: blur(4px); pointer-events: none;
+}
+
+/* word modal */
+.wmodal-bg {
+  position: absolute; inset: 0; background: rgba(0,0,0,0.8);
+  display: flex; align-items: center; justify-content: center; z-index: 20;
+}
+.wmodal {
+  background: var(--card); border: 2px solid var(--acc);
+  border-radius: var(--radius-lg); padding: 26px; text-align: center;
+  min-width: 280px; animation: pop 0.28s ease;
+  box-shadow: var(--shadow);
+}
+.wmodal-title { font-family: 'Fredoka One', cursive; font-size: 22px; color: var(--acc); margin-bottom: 4px; }
+.wmodal-sub { font-size: 12px; opacity: 0.5; margin-bottom: 16px; font-weight: 700; }
+.wmodal-words { display: flex; flex-direction: column; gap: 8px; }
+.wopt {
+  padding: 13px; border-radius: var(--radius-sm);
+  font-size: 16px; font-weight: 800; border: none; cursor: pointer;
+  transition: all 0.15s; text-transform: capitalize;
+  background: var(--btn); color: #fff;
+  font-family: 'Nunito', sans-serif;
+}
+.wopt:hover { transform: scale(1.04); filter: brightness(1.1); }
+.wmodal-timer-bar { height: 4px; background: var(--inpb); border-radius: 2px; margin-top: 14px; overflow: hidden; }
+.wmodal-timer-fill { height: 100%; background: var(--acc); border-radius: 2px; width: 100%; transition: width 0.2s linear; }
+
+/* round end overlay */
+.round-end-overlay {
+  position: absolute; inset: 0; background: rgba(0,0,0,0.82);
+  display: flex; align-items: center; justify-content: center; z-index: 20;
+}
+.round-end-card {
+  background: var(--card); border: 2px solid var(--acc);
+  border-radius: var(--radius-lg); padding: 28px 32px; text-align: center;
+  animation: pop 0.3s ease; box-shadow: var(--shadow);
+  min-width: 260px;
+}
+.re-icon { font-size: 36px; margin-bottom: 8px; }
+.re-title { font-family: 'Fredoka One', cursive; font-size: 24px; color: var(--acc); margin-bottom: 6px; }
+.re-word { font-size: 14px; opacity: 0.75; margin-bottom: 14px; }
+.re-word strong { color: var(--acc); font-size: 18px; }
+.re-score-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+
+/* colour bar */
+.cbar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 12px; background: var(--inp);
+  border: 1px solid var(--cardb); border-top: none; border-bottom: none;
+}
+.pal-section { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+#pal-row { display: flex; gap: 3px; flex-wrap: wrap; }
+.csw {
+  width: 22px; height: 22px; border-radius: 5px;
+  border: 2px solid transparent; cursor: pointer; transition: transform 0.12s; flex-shrink: 0;
+}
+.csw:hover { transform: scale(1.3); }
+.csw.ac { border-color: #fff; transform: scale(1.3); box-shadow: 0 0 0 2px rgba(255,255,255,0.3); }
+.c-custom-inp { width: 22px; height: 22px; border-radius: 5px; cursor: pointer; border: none; padding: 0; flex-shrink: 0; }
+
+.size-section { display: flex; align-items: center; gap: 6px; }
+.size-lbl { font-size: 10px; opacity: 0.55; font-weight: 700; }
+.size-dots { display: flex; gap: 4px; align-items: center; }
+.size-dot {
+  border-radius: 50%; background: var(--tx); cursor: pointer;
+  transition: all 0.15s; flex-shrink: 0; opacity: 0.45;
+  border: 2px solid transparent;
+}
+.size-dot:hover { opacity: 0.8; }
+.size-dot.active { opacity: 1; border-color: var(--acc); }
+
+.cbar-right { margin-left: auto; }
+.sep { width: 1px; height: 20px; background: rgba(255,255,255,0.18); margin: 0 3px; flex-shrink: 0; }
+.ftog { display: flex; align-items: center; gap: 5px; font-size: 11px; cursor: pointer; opacity: 0.75; padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.22); font-weight: 700; }
+
+/* tool belt */
+.toolbelt {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px;
+  padding: 8px 10px; background: var(--card);
+  border: 1px solid var(--cardb); border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.tbig {
+  padding: 8px 4px; border-radius: 9px;
+  font-size: 13px; font-weight: 800; border: none; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  transition: all 0.15s; color: #fff; background: var(--btn);
+  font-family: 'Nunito', sans-serif;
+}
+.tbig span { font-size: 9px; font-weight: 700; opacity: 0.85; }
+.tbig:hover { transform: translateY(-2px); filter: brightness(1.15); }
+.tbig:active { transform: scale(0.96); }
+.tbig.atool { outline: 2px solid #fff; outline-offset: 1px; filter: brightness(1.2); }
+.tbig.action-btn { background: #2c3e50; }
+
+/* ══════════════════════════════
+   CHAT PANEL
+══════════════════════════════ */
+.chat-col { display: flex; flex-direction: column; }
+.chat-panel {
+  background: var(--card); border-radius: var(--radius);
+  border: 1px solid var(--cardb); display: flex; flex-direction: column;
+  overflow: hidden; height: 100%; min-height: 560px;
+}
+.chat-header {
+  padding: 11px 14px; font-size: 13px; font-weight: 800;
+  border-bottom: 1px solid var(--cardb); display: flex; align-items: center; gap: 7px;
+  background: var(--inp);
+}
+.chat-icon { font-size: 16px; }
+.chat-feed { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.chat-feed::-webkit-scrollbar { width: 4px; }
+.chat-feed::-webkit-scrollbar-thumb { background: var(--inpb); border-radius: 2px; }
+
+.msg-wrap { display: flex; flex-direction: column; gap: 1px; animation: msg-in 0.2s ease; }
+@keyframes msg-in { from{transform:translateY(6px);opacity:0} to{transform:translateY(0);opacity:1} }
+.msg-name { font-size: 10px; font-weight: 800; opacity: 0.5; padding-left: 2px; }
+.msg-bubble {
+  padding: 7px 11px; border-radius: 10px;
+  font-size: 12px; word-break: break-word; line-height: 1.5;
+  background: var(--inp); color: var(--tx); font-weight: 600;
+}
+.msg-bubble.correct { background: #166534 !important; color: #bbf7d0 !important; font-weight: 800; font-size: 13px; }
+.msg-bubble.system { opacity: 0.4; font-style: italic; font-size: 11px; background: transparent !important; padding: 2px 0 !important; }
+.msg-bubble.close-guess { background: rgba(241,196,15,0.15) !important; color: #f9e2a0 !important; border-left: 2px solid #f1c40f; }
+
+.chat-input-area { padding: 10px 12px; border-top: 1px solid var(--cardb); }
+.guess-hint { font-size: 10px; font-weight: 800; opacity: 0.45; text-align: center; margin-bottom: 6px; }
+.chat-row { display: flex; gap: 6px; }
+.chat-inp {
+  flex: 1; padding: 10px 13px; border-radius: var(--radius-sm);
+  font-size: 13px; border: 2px solid var(--inpb); outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s; font-weight: 700;
+  background: var(--inp); color: var(--tx);
+  font-family: 'Nunito', sans-serif;
+}
+.chat-inp:focus { border-color: var(--acc); box-shadow: 0 0 0 3px rgba(232,160,32,0.12); }
+.chat-inp::placeholder { opacity: 0.35; font-weight: 600; }
+.chat-inp.locked { opacity: 0.4; cursor: not-allowed; }
+.chat-send {
+  padding: 10px 16px; border-radius: var(--radius-sm);
+  border: none; cursor: pointer; font-size: 18px; font-weight: 900;
+  background: var(--btn); color: #fff; transition: all 0.15s;
+}
+.chat-send:hover { transform: scale(1.1); filter: brightness(1.1); }
+
+/* ══════════════════════════════
+   GAME OVER SCREEN
+══════════════════════════════ */
+.gameover-wrap {
+  max-width: 520px; margin: 0 auto; text-align: center;
+  background: var(--card); border-radius: var(--radius-lg);
+  border: 1px solid var(--cardb); padding: 36px 28px;
+  box-shadow: var(--shadow); animation: pop 0.4s ease;
+}
+.go-fireworks { font-size: 56px; display: block; margin-bottom: 6px; animation: float 2s ease-in-out infinite; }
+.go-title { font-family: 'Fredoka One', cursive; font-size: 40px; color: var(--acc); margin-bottom: 24px; }
+.go-podium { display: flex; justify-content: center; align-items: flex-end; gap: 10px; margin-bottom: 20px; height: 140px; }
+.podium-slot { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.podium-block { width: 80px; border-radius: 8px 8px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 8px; }
+.podium-block.p1 { height: 100px; background: linear-gradient(180deg,#f1c40f,#d4ac0d); }
+.podium-block.p2 { height: 70px;  background: linear-gradient(180deg,#bdc3c7,#95a5a6); }
+.podium-block.p3 { height: 50px;  background: linear-gradient(180deg,#cd7f32,#a0522d); }
+.podium-name { font-size: 10px; font-weight: 800; color: rgba(0,0,0,0.7); padding: 0 4px; text-align: center; }
+.podium-score { font-size: 13px; font-weight: 900; color: rgba(0,0,0,0.8); }
+.podium-av { font-size: 22px; margin-bottom: 4px; transform: translateY(-28px); }
+.podium-medal { font-size: 18px; transform: translateY(-26px); }
+
+.go-scores { margin-bottom: 24px; }
+.go-row { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: var(--radius-sm); margin: 5px 0; background: var(--inp); }
+.go-actions { display: flex; gap: 10px; }
+.go-actions .btn { margin-bottom: 0; }
+
+/* ══════════════════════════════
+   ANIMATIONS
+══════════════════════════════ */
+@keyframes pop { 0%{transform:scale(0.8);opacity:0} 70%{transform:scale(1.04)} 100%{transform:scale(1);opacity:1} }
+@keyframes slideup { from{transform:translateY(14px);opacity:0} to{transform:translateY(0);opacity:1} }
+.pop { animation: pop 0.28s ease forwards; }
+.su  { animation: slideup 0.22s ease forwards; }
+
+/* screen transitions */
+#s-home, #s-lobby, #s-game, #s-gameover { animation: pop 0.3s ease; }
+
+/* ══════════════════════════════
+   RESPONSIVE
+══════════════════════════════ */
+@media (max-width: 900px) {
+  .game-layout { grid-template-columns: 1fr 220px; }
+  .players-sidebar { display: none; }
+  .toolbelt { grid-template-columns: repeat(6, 1fr); }
+}
+@media (max-width: 640px) {
+  .game-layout { grid-template-columns: 1fr; }
+  .chat-col { display: none; }
+  .toolbelt { grid-template-columns: repeat(4, 1fr); }
+  .cp-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+
+/* SETUP SCREEN */
+#s-setup { animation: pop .3s ease; }
+.sb-step { 
+  background: var(--inp); border-radius: 10px; padding: 12px; 
+  margin-bottom: 16px; font-size: 12px; line-height: 1.8;
+  border-left: 3px solid var(--acc);
+}
+.sb-step a { color: var(--acc); }
+.sb-step strong { color: var(--acc); }
+
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<canvas id="confetti-canvas"></canvas>
+<div id="toast-container"></div>
+
+<div class="app" id="app">
+
+<!-- THEME BAR -->
+<div class="theme-bar" id="theme-bar">
+  <div class="tpreset active" onclick="applyPreset('ember')" id="tp-ember"><div class="tring" style="background:linear-gradient(135deg,#8B4513,#e8a020)">🔥</div><div class="tlabel">Ember</div></div>
+  <div class="tpreset" onclick="applyPreset('ocean')" id="tp-ocean"><div class="tring" style="background:linear-gradient(135deg,#0a2a4a,#1a6fa8)">🌊</div><div class="tlabel">Ocean</div></div>
+  <div class="tpreset" onclick="applyPreset('forest')" id="tp-forest"><div class="tring" style="background:linear-gradient(135deg,#1a3a1a,#2e7d32)">🌿</div><div class="tlabel">Forest</div></div>
+  <div class="tpreset" onclick="applyPreset('cyber')" id="tp-cyber"><div class="tring" style="background:linear-gradient(135deg,#0d0221,#9b59b6)">&#9889;</div><div class="tlabel">Cyber</div></div>
+  <div class="tpreset" onclick="applyPreset('candy')" id="tp-candy"><div class="tring" style="background:linear-gradient(135deg,#ff9a9e,#f7797d)">🍭</div><div class="tlabel">Candy</div></div>
+  <div class="tpreset" onclick="applyPreset('midnight')" id="tp-midnight"><div class="tring" style="background:linear-gradient(135deg,#0f0c29,#302b63)">🌙</div><div class="tlabel">Night</div></div>
+  <div class="tpreset" onclick="applyPreset('lava')" id="tp-lava"><div class="tring" style="background:linear-gradient(135deg,#200122,#6f0000)">🌋</div><div class="tlabel">Lava</div></div>
+  <div class="tsep"></div>
+  <div class="tcustom" onclick="toggleCustomPanel()" id="tp-custom"><div class="tcustom-ring">&#127912;</div><div class="tlabel">Custom</div></div>
+  <div class="tsep"></div>
+  <button class="sound-btn" id="sound-btn" onclick="toggleSound()" title="Toggle sound">&#128266;</button>
+</div>
+
+<!-- CUSTOM PANEL -->
+<div id="custom-panel" style="display:none" class="custom-panel">
+  <div class="cp-head"><span>&#127912; Build Your Theme</span><button class="cp-close" onclick="document.getElementById('custom-panel').style.display='none'">&#10005;</button></div>
+  <div class="cp-grid" id="cp-grid"></div>
+  <div class="cp-preview-label">Live Preview</div>
+  <div class="theme-preview" id="theme-preview"></div>
+  <button class="cp-apply" onclick="applyCustomTheme()">&#10003; Apply Theme</button>
+</div>
+
+<!-- HOME -->
+<div id="s-home">
+  <div class="home-wrap">
+    <div class="home-logo-area">
+      <span class="home-icon">&#127912;</span>
+      <h1 class="home-title">Skribbl</h1>
+      <p class="home-tagline">Draw &bull; Guess &bull; Win</p>
+    </div>
+    <div class="home-card">
+      <div class="lbl">Choose your avatar</div>
+      <div class="av-grid" id="av-grid"></div>
+      <div class="lbl" style="margin-top:4px">Your name</div>
+      <input class="inp" id="h-name" placeholder="Enter your name..." maxlength="20" autocomplete="off"/>
+      <div class="home-modes">
+        <div class="mode-card active" id="mode-classic" onclick="selectMode('classic')"><div class="mode-icon">&#127918;</div><div class="mode-name">Classic</div><div class="mode-desc">3 rounds &middot; 60s</div></div>
+        <div class="mode-card" id="mode-blitz" onclick="selectMode('blitz')"><div class="mode-icon">&#9889;</div><div class="mode-name">Blitz</div><div class="mode-desc">5 rounds &middot; 30s</div></div>
+        <div class="mode-card" id="mode-marathon" onclick="selectMode('marathon')"><div class="mode-icon">&#127939;</div><div class="mode-name">Marathon</div><div class="mode-desc">10 rounds &middot; 90s</div></div>
+      </div>
+      <button class="btn bp home-cta" onclick="doCreate()" id="btn-c" disabled>&#10022; Create Room</button>
+      <div class="divider"><div class="dl"></div><span class="dt">OR JOIN</span><div class="dl"></div></div>
+      <div class="join-row">
+        <input class="inp room-inp" id="h-room" placeholder="ROOM CODE" maxlength="6" autocomplete="off"/>
+        <button class="btn bs" onclick="doJoin()" id="btn-j" disabled>Join &rarr;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div id="s-lobby" style="display:none">
+  <div class="lobby-wrap">
+    <div class="lobby-header"><h2 class="lobby-title">&#127922; Game Lobby</h2><p class="lobby-sub">Share the code with friends!</p></div>
+    <div class="lobby-body">
+      <div class="room-code-block">
+        <div class="rcode-label">Room Code</div>
+        <div class="rcode" id="l-code" onclick="copyCode()">XXXXXX</div>
+        <div class="rcode-hint">Tap to copy</div>
+      </div>
+      <div class="lobby-players-wrap">
+        <div class="lobby-players-title">Players <span id="player-count">0</span>/8</div>
+        <div id="l-players"></div>
+      </div>
+    </div>
+    <div class="lobby-footer">
+      <div class="game-settings" id="game-settings-display"></div>
+      <button class="btn bp lobby-start" id="btn-start" onclick="startGame()">&#127918; Start Game!</button>
+      <div id="l-wait" style="display:none" class="wait-msg"><span class="wait-dot"></span> Waiting for host...</div>
+    </div>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="s-game" style="display:none">
+  <div class="game-layout">
+    <div class="players-sidebar">
+      <div class="sidebar-title">Players</div>
+      <div id="game-players"></div>
+    </div>
+    <div class="canvas-col">
+      <div class="game-topbar">
+        <div class="round-pill">Round <span id="g-round-num">1</span>/<span id="g-max-rounds">3</span></div>
+        <div class="topbar-center">
+          <div class="word-label" id="word-label">Guess the word:</div>
+          <div class="word-display" id="g-word">_ _ _ _ _</div>
+          <div class="word-length" id="word-length"></div>
+        </div>
+        <div class="timer-wrap">
+          <svg class="timer-svg" viewBox="0 0 44 44">
+            <circle cx="22" cy="22" r="18" class="timer-bg"/>
+            <circle cx="22" cy="22" r="18" class="timer-ring" id="timer-ring"/>
+          </svg>
+          <div class="timer-num" id="g-timer">60</div>
+        </div>
+      </div>
+      <div class="canvas-wrap" id="canvas-wrap">
+        <canvas id="g-canvas" width="700" height="430"></canvas>
+        <div class="drawing-indicator" id="drawing-indicator" style="display:none"><span id="drawer-name-tag">Alex</span> is drawing...</div>
+        <div id="w-modal" class="wmodal-bg" style="display:none">
+          <div class="wmodal">
+            <div class="wmodal-title">&#9999; Pick your word!</div>
+            <div class="wmodal-sub">You have 10 seconds to choose</div>
+            <div class="wmodal-words" id="wmodal-words"></div>
+            <div class="wmodal-timer-bar"><div class="wmodal-timer-fill" id="wmodal-fill"></div></div>
+          </div>
+        </div>
+        <div id="round-end-overlay" class="round-end-overlay" style="display:none">
+          <div class="round-end-card">
+            <div class="re-icon">&#9201;</div>
+            <div class="re-title">Round Over!</div>
+            <div class="re-word">The word was: <strong id="re-word-reveal"></strong></div>
+            <div class="re-scores" id="re-scores"></div>
+          </div>
+        </div>
+      </div>
+      <div class="cbar">
+        <div class="pal-section"><div id="pal-row"></div><input type="color" id="c-custom" value="#111111" class="c-custom-inp" title="Custom colour"/></div>
+        <div class="size-section"><span class="size-lbl">Size</span><div class="size-dots" id="size-dots"></div></div>
+        <div class="cbar-right"><label class="ftog"><input type="checkbox" id="fill-chk" checked/> Filled</label></div>
+      </div>
+      <div class="toolbelt">
+        <button class="tbig atool" id="tl-pen" onclick="setTool('pen')">&#9999;<span>Pen</span></button>
+        <button class="tbig" id="tl-brush" onclick="setTool('brush')">&#128396;<span>Brush</span></button>
+        <button class="tbig" id="tl-pencil" onclick="setTool('pencil')">&#128400;<span>Pencil</span></button>
+        <button class="tbig" id="tl-spray" onclick="setTool('spray')">&#129511;<span>Spray</span></button>
+        <button class="tbig" id="tl-fill" onclick="setTool('fill')">&#129504;<span>Fill</span></button>
+        <button class="tbig" id="tl-eraser" onclick="setTool('eraser')">&#129529;<span>Eraser</span></button>
+        <button class="tbig" id="tl-rect" onclick="setTool('rect')">&#9645;<span>Rect</span></button>
+        <button class="tbig" id="tl-circle" onclick="setTool('circle')">&#9711;<span>Circle</span></button>
+        <button class="tbig" id="tl-tri" onclick="setTool('tri')">&#9651;<span>Tri</span></button>
+        <button class="tbig" id="tl-line" onclick="setTool('line')">&#9585;<span>Line</span></button>
+        <button class="tbig action-btn" onclick="undoStroke()">&#8617;<span>Undo</span></button>
+        <button class="tbig action-btn" onclick="clearCanvas()">&#128465;<span>Clear</span></button>
+      </div>
+    </div>
+    <div class="chat-col">
+      <div class="chat-panel">
+        <div class="chat-header" id="chat-header"><span class="chat-icon">&#128172;</span><span id="chat-title">Guess the word!</span></div>
+        <div class="chat-feed" id="chat-feed"></div>
+        <div class="chat-input-area">
+          <div class="guess-hint" id="ginput-label">Type your guess &#8595;</div>
+          <div class="chat-row">
+            <input class="chat-inp" id="g-input" placeholder="Your guess..." autocomplete="off" onkeydown="if(event.key==='Enter')sendGuess()"/>
+            <button class="chat-send" onclick="sendGuess()">&#8594;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GAME OVER -->
+<div id="s-gameover" style="display:none">
+  <div class="gameover-wrap">
+    <span class="go-fireworks">&#127878;</span>
+    <h2 class="go-title">Game Over!</h2>
+    <div class="go-podium" id="go-podium"></div>
+    <div class="go-scores" id="go-scores"></div>
+    <div class="go-actions">
+      <button class="btn bp" onclick="goHome()">&#127968; Main Menu</button>
+      <button class="btn bs" onclick="playAgain()">&#128260; Play Again</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUPABASE SETUP SCREEN -->
+<div id="s-setup" style="display:none">
+  <div class="home-wrap">
+    <div class="home-logo-area">
+      <span style="font-size:48px">🔌</span>
+      <h1 class="home-title" style="font-size:32px">Connect Supabase</h1>
+      <p class="home-tagline" style="font-size:11px;letter-spacing:1px">FREE real-time multiplayer backend</p>
+    </div>
+    <div class="home-card">
+      <div style="background:var(--inp);border-radius:10px;padding:12px;margin-bottom:16px;font-size:12px;line-height:1.8;border-left:3px solid var(--acc)">
+        <strong style="color:var(--acc)">Quick setup (2 minutes, free):</strong><br>
+        1. Go to <a href="https://supabase.com" target="_blank" style="color:var(--acc)">supabase.com</a> → New project<br>
+        2. Copy your <strong>Project URL</strong> and <strong>anon key</strong><br>
+        3. Paste below and hit Connect
+      </div>
+      <div class="lbl">Supabase Project URL</div>
+      <input class="inp" id="sb-url" placeholder="https://xxxx.supabase.co" autocomplete="off" style="font-size:13px"/>
+      <div class="lbl">Supabase Anon Key</div>
+      <input class="inp" id="sb-key" placeholder="eyJhbGci..." autocomplete="off" style="font-size:13px"/>
+      <button class="btn bp" onclick="connectSupabase()" id="btn-connect" style="margin-bottom:10px">&#128279; Connect &amp; Play</button>
+      <button class="btn" onclick="skipToDemo()" style="background:var(--inp);border:1px solid var(--inpb);font-size:13px">Play Demo (single device)</button>
+      <div id="sb-status" style="margin-top:10px;font-size:12px;text-align:center;min-height:18px"></div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ─────────────────────────────────────────
+//  Skribbl Ultimate — Word List & Categories
+// ─────────────────────────────────────────
+
+const WORD_CATEGORIES = {
+  animals: [
+    'dog','cat','elephant','lion','tiger','giraffe','penguin','dolphin',
+    'whale','octopus','jellyfish','kangaroo','koala','panda','flamingo',
+    'toucan','parrot','owl','eagle','shark','crocodile','chameleon',
+    'hedgehog','sloth','platypus','narwhal','axolotl','meerkat',
+  ],
+  food: [
+    'pizza','burger','sushi','taco','cookie','cake','donut','croissant',
+    'sandwich','spaghetti','noodles','dumpling','waffle','pancake',
+    'ice cream','chocolate','popcorn','pretzel','pineapple','watermelon',
+    'mushroom','avocado','broccoli','corn','strawberry','mango',
+  ],
+  objects: [
+    'guitar','violin','trumpet','piano','drum','microphone',
+    'telescope','compass','anchor','hammer','ladder','umbrella',
+    'balloon','candle','lantern','compass','binoculars','skateboard',
+    'parachute','rocket','submarine','helicopter','sailboat','lighthouse',
+    'crown','sword','shield','treasure','diamond','key','magnifying glass',
+  ],
+  nature: [
+    'rainbow','volcano','tornado','glacier','canyon','waterfall',
+    'mountain','island','forest','desert','ocean','comet',
+    'snowflake','lightning','aurora','cave','coral reef','quicksand',
+  ],
+  fantasy: [
+    'dragon','unicorn','mermaid','wizard','vampire','werewolf',
+    'ghost','zombie','phoenix','griffin','centaur','fairy',
+    'ninja','pirate','astronaut','viking','samurai','witch',
+  ],
+  actions: [
+    'swimming','flying','dancing','sleeping','cooking','painting',
+    'climbing','running','juggling','skateboarding','surfing',
+    'skydiving','boxing','fishing','gardening','typing',
+  ],
+  places: [
+    'castle','igloo','treehouse','pyramid','lighthouse','windmill',
+    'skyscraper','bridge','stadium','museum','library','airport',
+    'spaceship','submarine','carnival','haunted house',
+  ],
+};
+
+// Flat list of all words
+const WORDS = Object.values(WORD_CATEGORIES).flat();
+
+/**
+ * Get n random words, optionally from a specific category.
+ */
+function randWords(n, category = null) {
+  const pool = category && WORD_CATEGORIES[category]
+    ? WORD_CATEGORIES[category]
+    : WORDS;
+  return [...pool].sort(() => Math.random() - 0.5).slice(0, n);
+}
+
+/**
+ * Check if a guess is "close" to the answer (within edit distance 1-2).
+ */
+function isCloseGuess(guess, answer) {
+  guess  = guess.toLowerCase().trim();
+  answer = answer.toLowerCase().trim();
+  if (guess === answer) return false; // exact match — not "close"
+
+  // Levenshtein distance
+  const m = guess.length, n = answer.length;
+  if (Math.abs(m - n) > 2) return false;
+  const dp = Array.from({length: m + 1}, (_, i) => [i, ...Array(n).fill(0)]);
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] = guess[i-1] === answer[j-1]
+        ? dp[i-1][j-1]
+        : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+    }
+  }
+  const dist = dp[m][n];
+  return dist === 1 || (dist === 2 && answer.length > 5);
+}
+
+/**
+ * Build a hint string: reveal some letters based on time elapsed.
+ * @param {string} word
+ * @param {number} revealCount how many letters to reveal
+ */
+function buildHint(word, revealCount = 0) {
+  const chars = word.split('');
+  const indices = chars
+    .map((c, i) => c !== ' ' ? i : -1)
+    .filter(i => i >= 0);
+  const toReveal = new Set(
+    [...indices].sort(() => Math.random() - 0.5).slice(0, revealCount)
+  );
+  return chars.map((c, i) => c === ' ' ? '  ' : (toReveal.has(i) ? c : '_')).join(' ');
+}
+
+// ─────────────────────────────────────────
+//  Skribbl Ultimate — Theme Engine
+// ─────────────────────────────────────────
+
+const PRESETS = {
+  ember:    { bg1:'#3d1f00',bg2:'#8B4513',bg3:'#5C3317', acc:'#e8a020',btn:'#c0392b',btn2:'#2e6ab5', card:'#231a0e',cardb:'#5a3e28',inp:'#1a100a',inpb:'#4a3020',tx:'#f0e6d3' },
+  ocean:    { bg1:'#0a2a4a',bg2:'#1a6fa8',bg3:'#0d4a6e', acc:'#5bc8f5',btn:'#1565c0',btn2:'#00838f', card:'#0a1929',cardb:'#1a4a6e',inp:'#061220',inpb:'#1a4a6e',tx:'#b3e5fc' },
+  forest:   { bg1:'#1a3a1a',bg2:'#2e7d32',bg3:'#1b5e20', acc:'#a5d6a7',btn:'#388e3c',btn2:'#0288d1', card:'#0d2010',cardb:'#2e7d32',inp:'#081508',inpb:'#1b5e20',tx:'#c8e6c9' },
+  cyber:    { bg1:'#0d0221',bg2:'#190535',bg3:'#0d0221',  acc:'#00f5ff',btn:'#ff00ff',btn2:'#7c4dff', card:'#0a0118',cardb:'#3a0066',inp:'#050011',inpb:'#2a0044',tx:'#e0d7ff' },
+  candy:    { bg1:'#ff6b9d',bg2:'#c44dff',bg3:'#ff6b6b',  acc:'#fff176',btn:'#e91e63',btn2:'#9c27b0', card:'#4a0030',cardb:'#880060',inp:'#330020',inpb:'#660040',tx:'#fff9c4' },
+  midnight: { bg1:'#0f0c29',bg2:'#302b63',bg3:'#24243e',  acc:'#a78bfa',btn:'#7c3aed',btn2:'#2563eb', card:'#0a0820',cardb:'#3730a3',inp:'#06041a',inpb:'#1e1b4b',tx:'#e0e7ff' },
+  lava:     { bg1:'#200122',bg2:'#6f0000',bg3:'#3d0000',  acc:'#ff6b35',btn:'#d32f2f',btn2:'#f57c00', card:'#150010',cardb:'#5a0000',inp:'#0a0008',inpb:'#3d0000',tx:'#ffe0cc' },
+};
+
+const CP_FIELDS = [
+  { key:'bg1',  label:'Background 1' },
+  { key:'bg2',  label:'Background 2' },
+  { key:'bg3',  label:'Background 3' },
+  { key:'acc',  label:'Accent / Title' },
+  { key:'btn',  label:'Primary Button' },
+  { key:'btn2', label:'Secondary Button' },
+  { key:'card', label:'Card Background' },
+  { key:'inp',  label:'Input Background' },
+  { key:'tx',   label:'Text Color' },
+];
+
+function cssVar(k, v) { document.documentElement.style.setProperty('--' + k, v); }
+
+function applyThemeObj(t, presetKey) {
+  Object.entries(t).forEach(([k, v]) => cssVar(k, v));
+  cssVar('cardb', t.cardb || lightenHex(t.card, 35));
+  cssVar('inpb',  t.inpb  || lightenHex(t.inp,  40));
+  // update body background
+  document.body.style.background = `linear-gradient(135deg, ${t.bg1} 0%, ${t.bg2} 50%, ${t.bg3} 100%)`;
+  document.querySelectorAll('.tpreset').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tcustom').forEach(el => el.classList.remove('active'));
+  if (presetKey) {
+    const el = document.getElementById('tp-' + presetKey);
+    if (el) el.classList.add('active');
+  } else {
+    document.getElementById('tp-custom').classList.add('active');
+  }
+  G.currentPreset = presetKey || 'custom';
+}
+
+function applyPreset(name) {
+  if (!PRESETS[name]) return;
+  applyThemeObj(PRESETS[name], name);
+  syncCpToTheme(PRESETS[name]);
+  document.getElementById('custom-panel').style.display = 'none';
+}
+
+function buildCustomPanel() {
+  const grid = document.getElementById('cp-grid');
+  grid.innerHTML = '';
+  CP_FIELDS.forEach(({ key, label }) => {
+    const item = document.createElement('div');
+    item.className = 'cp-item';
+    const t = PRESETS[G.currentPreset] || PRESETS.ember;
+    const val = t[key] || '#000000';
+    item.innerHTML = `
+      <div class="cp-label">${label}</div>
+      <div class="cp-row">
+        <input type="color" class="cp-swatch" id="cp-${key}" value="${val}" oninput="updateCustomPreview()">
+        <input class="cp-hex" id="cph-${key}" value="${val}" oninput="syncHex('${key}')">
+      </div>`;
+    grid.appendChild(item);
+  });
+  updateCustomPreview();
+}
+
+function syncCpToTheme(t) {
+  CP_FIELDS.forEach(({ key }) => {
+    const sw = document.getElementById('cp-' + key);
+    const hx = document.getElementById('cph-' + key);
+    if (sw && t[key]) { sw.value = t[key]; }
+    if (hx && t[key]) { hx.value = t[key]; }
+  });
+  updateCustomPreview();
+}
+
+function toggleCustomPanel() {
+  const p = document.getElementById('custom-panel');
+  const open = p.style.display === 'none';
+  p.style.display = open ? '' : 'none';
+  if (open) {
+    buildCustomPanel();
+    syncCpToTheme(PRESETS[G.currentPreset] || PRESETS.ember);
+  }
+}
+
+function syncHex(field) {
+  const hx = document.getElementById('cph-' + field);
+  const sw = document.getElementById('cp-' + field);
+  let val = hx.value.trim();
+  if (!val.startsWith('#')) val = '#' + val;
+  if (/^#[0-9a-fA-F]{6}$/.test(val)) sw.value = val;
+  updateCustomPreview();
+}
+
+function getCustomValues() {
+  const t = {};
+  CP_FIELDS.forEach(({ key }) => { t[key] = document.getElementById('cp-' + key).value; });
+  t.cardb = lightenHex(t.card, 35);
+  t.inpb  = lightenHex(t.inp, 40);
+  return t;
+}
+
+function lightenHex(hex, amt) {
+  hex = (hex || '#111111').replace('#', '');
+  const r = Math.min(255, parseInt(hex.substr(0,2),16) + amt);
+  const g = Math.min(255, parseInt(hex.substr(2,2),16) + amt);
+  const b = Math.min(255, parseInt(hex.substr(4,2),16) + amt);
+  return '#' + [r,g,b].map(x => x.toString(16).padStart(2,'0')).join('');
+}
+
+function updateCustomPreview() {
+  const t = getCustomValues();
+  const cols   = [t.bg1,t.bg2,t.acc,t.btn,t.btn2,t.card,t.inp,t.tx];
+  const labels = ['BG1','BG2','Accent','Btn','Btn2','Card','Input','Text'];
+  document.getElementById('theme-preview').innerHTML = cols.map((c, i) =>
+    `<div title="${labels[i]}: ${c}"
+      style="width:26px;height:26px;border-radius:6px;background:${c};border:2px solid rgba(255,255,255,0.2);cursor:help"></div>`
+  ).join('');
+}
+
+function applyCustomTheme() {
+  applyThemeObj(getCustomValues(), null);
+  document.getElementById('custom-panel').style.display = 'none';
+  showToast('Custom theme applied! 🎨', 'success');
+}
+
+// ─────────────────────────────────────────
+//  Skribbl Ultimate — Sound Effects
+//  Pure Web Audio API — no files needed
+// ─────────────────────────────────────────
+
+let audioCtx = null;
+let soundEnabled = true;
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  const btn = document.getElementById('sound-btn');
+  btn.textContent = soundEnabled ? '🔊' : '🔇';
+  btn.classList.toggle('muted', !soundEnabled);
+  showToast(soundEnabled ? 'Sound on 🔊' : 'Sound off 🔇', 'info');
+}
+
+function playTone(freq, type, duration, vol, delay = 0, fadeOut = true) {
+  if (!soundEnabled) return;
+  try {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+    gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+    if (fadeOut) gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+    osc.start(ctx.currentTime + delay);
+    osc.stop(ctx.currentTime + delay + duration + 0.05);
+  } catch(e) {}
+}
+
+const SFX = {
+  // Correct guess — ascending chime
+  correct() {
+    playTone(523, 'sine', 0.12, 0.3);
+    playTone(659, 'sine', 0.12, 0.3, 0.1);
+    playTone(784, 'sine', 0.18, 0.3, 0.2);
+    playTone(1047,'sine', 0.22, 0.3, 0.32);
+  },
+
+  // Wrong guess — short low thud
+  wrong() {
+    playTone(180, 'square', 0.06, 0.08);
+  },
+
+  // Close guess — wobbly hint tone
+  close() {
+    playTone(440, 'sine', 0.08, 0.18);
+    playTone(460, 'sine', 0.08, 0.18, 0.08);
+  },
+
+  // Round start — upbeat fanfare
+  roundStart() {
+    [392, 494, 587, 740].forEach((f, i) => playTone(f, 'triangle', 0.14, 0.25, i * 0.1));
+  },
+
+  // Timer urgent — ticking beep
+  tick() {
+    playTone(880, 'square', 0.05, 0.06);
+  },
+
+  // Game over — descending
+  gameOver() {
+    [740, 587, 440, 330].forEach((f, i) => playTone(f, 'sawtooth', 0.18, 0.2, i * 0.15));
+  },
+
+  // Word chosen — confident thump
+  wordPick() {
+    playTone(220, 'triangle', 0.1, 0.3);
+    playTone(440, 'sine',     0.1, 0.3, 0.07);
+  },
+
+  // Countdown (called at 3,2,1)
+  countdown() {
+    playTone(660, 'sine', 0.12, 0.25);
+  },
+
+  // Drawing stroke start
+  strokeStart() {
+    playTone(1200, 'sine', 0.04, 0.04);
+  },
+
+  // Button click
+  click() {
+    playTone(600, 'sine', 0.05, 0.12);
+  },
+
+  // Join / leave
+  join() {
+    playTone(523, 'sine', 0.1, 0.2);
+    playTone(659, 'sine', 0.1, 0.2, 0.12);
+  },
+};
+
+// ─────────────────────────────────────────
+//  Skribbl Ultimate — Background Particles
+// ─────────────────────────────────────────
+
+(function initParticles() {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx    = canvas.getContext('2d');
+  const particles = [];
+  const COUNT = 38;
+
+  function resize() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Emoji particles that float upward
+  const EMOJIS_P = ['🎨','✏️','🖌️','⭐','🌟','💫','🎉','🎊','🖍️','📝'];
+
+  for (let i = 0; i < COUNT; i++) {
+    particles.push({
+      x:    Math.random() * window.innerWidth,
+      y:    Math.random() * window.innerHeight,
+      size: 10 + Math.random() * 18,
+      vx:   (Math.random() - 0.5) * 0.4,
+      vy:   -0.2 - Math.random() * 0.5,
+      alpha: 0.06 + Math.random() * 0.12,
+      emoji: EMOJIS_P[Math.floor(Math.random() * EMOJIS_P.length)],
+      spin:  (Math.random() - 0.5) * 0.02,
+      angle: Math.random() * Math.PI * 2,
+    });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+      ctx.font = `${p.size}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(p.emoji, 0, 0);
+      ctx.restore();
+
+      p.x += p.vx;
+      p.y += p.vy;
+      p.angle += p.spin;
+
+      if (p.y < -40) {
+        p.y = window.innerHeight + 40;
+        p.x = Math.random() * window.innerWidth;
+      }
+      if (p.x < -40) p.x = window.innerWidth + 40;
+      if (p.x > window.innerWidth + 40) p.x = -40;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ─────────────────────────────────────────
+//  Skribbl Ultimate — Confetti System
+// ─────────────────────────────────────────
+
+(function initConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx    = canvas.getContext('2d');
+  let pieces   = [];
+  let running  = false;
+
+  function resize() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const COLOURS = [
+    '#e74c3c','#e67e22','#f1c40f','#2ecc71',
+    '#3498db','#9b59b6','#1abc9c','#e91e63',
+    '#ff5722','#00bcd4','#8bc34a','#ff9800',
+  ];
+
+  function spawnBurst(x, y, count = 80) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.random() * Math.PI * 2);
+      const speed = 4 + Math.random() * 10;
+      pieces.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 4,
+        size:  6 + Math.random() * 8,
+        color: COLOURS[Math.floor(Math.random() * COLOURS.length)],
+        alpha: 1,
+        rotation: Math.random() * Math.PI * 2,
+        spin:  (Math.random() - 0.5) * 0.3,
+        shape: Math.random() > 0.5 ? 'rect' : 'circle',
+        gravity: 0.25 + Math.random() * 0.2,
+        drag:    0.985,
+      });
+    }
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces = pieces.filter(p => p.alpha > 0.02);
+
+    pieces.forEach(p => {
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation);
+      ctx.fillStyle = p.color;
+      if (p.shape === 'rect') {
+        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      p.vy       += p.gravity;
+      p.vx       *= p.drag;
+      p.vy       *= p.drag;
+      p.x        += p.vx;
+      p.y        += p.vy;
+      p.rotation += p.spin;
+      p.alpha    -= 0.013;
+    });
+
+    if (pieces.length > 0) {
+      running = true;
+      requestAnimationFrame(loop);
+    } else {
+      running = false;
+    }
+  }
+
+  // Public API
+  window.burstConfetti = function(x, y, count = 80) {
+    spawnBurst(x ?? window.innerWidth / 2, y ?? window.innerHeight / 3, count);
+    if (!running) { running = true; loop(); }
+  };
+
+  window.bigConfetti = function() {
+    // Multiple bursts across the screen
+    const positions = [
+      [window.innerWidth * 0.2, window.innerHeight * 0.3],
+      [window.innerWidth * 0.5, window.innerHeight * 0.2],
+      [window.innerWidth * 0.8, window.innerHeight * 0.3],
+    ];
+    positions.forEach(([x, y], i) => {
+      setTimeout(() => spawnBurst(x, y, 100), i * 200);
+    });
+    if (!running) { running = true; loop(); }
+  };
+})();
+
+// ─────────────────────────────────────────
+//  Skribbl Ultimate — Canvas Drawing Engine
+// ─────────────────────────────────────────
+
+const PAL = [
+  '#111111','#ffffff','#7f8c8d','#bdc3c7',
+  '#e74c3c','#ff7043','#f39c12','#f1c40f',
+  '#2ecc71','#27ae60','#1abc9c','#16a085',
+  '#3498db','#2980b9','#9b59b6','#8e44ad',
+  '#e91e63','#c0392b','#d35400','#795548',
+];
+
+const BRUSH_SIZES = [2, 4, 7, 12, 20];
+const TOOL_DEFAULTS = { pen: 4, brush: 14, pencil: 2, spray: 8, eraser: 26, rect: 3, circle: 3, tri: 3, line: 3 };
+
+function cv()  { return document.getElementById('g-canvas'); }
+function ctx() { return cv().getContext('2d'); }
+
+function getPos(e) {
+  const c = cv(), r = c.getBoundingClientRect();
+  const sx = c.width / r.width, sy = c.height / r.height;
+  if (e.touches) {
+    const t = e.touches[0];
+    return { x: (t.clientX - r.left) * sx, y: (t.clientY - r.top) * sy };
+  }
+  return { x: (e.clientX - r.left) * sx, y: (e.clientY - r.top) * sy };
+}
+
+function initCanvas() {
+  if (G.ready) return;
+  G.ready = true;
+  const c = cv(), x = ctx();
+  x.fillStyle = '#ffffff';
+  x.fillRect(0, 0, c.width, c.height);
+
+  c.onmousedown  = onDown;
+  c.onmousemove  = onMove;
+  c.onmouseup    = onUp;
+  c.onmouseleave = onUp;
+  c.addEventListener('touchstart', e => { e.preventDefault(); onDown(e); }, { passive: false });
+  c.addEventListener('touchmove',  e => { e.preventDefault(); onMove(e); }, { passive: false });
+  c.addEventListener('touchend',   e => { e.preventDefault(); onUp(e);   }, { passive: false });
+}
+
+let sprayInterval = null;
+
+function onDown(e) {
+  const { x, y } = getPos(e);
+
+  if (G.tool === 'fill') { flood(Math.round(x), Math.round(y), G.color); return; }
+
+  G.painting = true;
+  SFX.strokeStart();
+
+  if (G.tool === 'spray') {
+    const stroke = { type: 'spray', color: G.color, size: G.size, dots: [] };
+    G.strokes.push(stroke);
+    sprayDots(x, y, stroke);
+    sprayInterval = setInterval(() => {
+      const pos = G.lastPos || { x, y };
+      sprayDots(pos.x, pos.y, stroke);
+      redraw();
+    }, 40);
+    G.lastPos = { x, y };
+    return;
+  }
+
+  if (['pen','brush','pencil','eraser'].includes(G.tool)) {
+    const col = G.tool === 'eraser' ? '#ffffff' : G.color;
+    const sz  = G.tool === 'eraser' ? Math.max(G.size * 2, 22) : G.size;
+    const al  = G.tool === 'pencil' ? 0.55 : 1;
+    G.strokes.push({ type: 'pen', color: col, size: sz, alpha: al, points: [{ x, y }] });
+    emitDrawStart && emitDrawStart(x, y, col, sz, al);
+    const c = ctx();
+    c.beginPath(); c.moveTo(x, y);
+  } else {
+    G.shapeStart = { x, y };
+    G.snap = ctx().getImageData(0, 0, cv().width, cv().height);
+  }
+}
+
+function onMove(e) {
+  if (!G.painting) return;
+  const { x, y } = getPos(e);
+  G.lastPos = { x, y };
+
+  if (G.tool === 'spray') return; // handled by interval
+
+  if (['pen','brush','pencil','eraser'].includes(G.tool)) {
+    const s = G.strokes[G.strokes.length - 1];
+    if (!s) return;
+    s.points.push({ x, y });
+    const c = ctx();
+    c.globalAlpha = s.alpha;
+    c.lineTo(x, y);
+    c.strokeStyle = s.color;
+    c.lineWidth   = s.size;
+    c.lineCap     = 'round';
+    c.lineJoin    = 'round';
+    c.stroke();
+    c.globalAlpha = 1;
+    emitDrawMove && emitDrawMove(x, y);
+  } else if (G.shapeStart && G.snap) {
+    ctx().putImageData(G.snap, 0, 0);
+    drawShape(ctx(), G.tool, G.shapeStart.x, G.shapeStart.y, x, y, G.color, G.size, G.fillShapes);
+  }
+}
+
+function onUp(e) {
+  if (!G.painting) return;
+
+  if (G.tool === 'spray') {
+    clearInterval(sprayInterval);
+    sprayInterval = null;
+    G.painting = false;
+    return;
+  }
+
+  if (['pen','brush','pencil','eraser'].includes(G.tool)) {
+    G.painting = false;
+    ctx().beginPath();
+    ctx().globalAlpha = 1;
+    emitDrawEnd && emitDrawEnd();
+  } else if (G.shapeStart && G.snap) {
+    const pos = e.type === 'touchend' ? G.shapeStart : getPos(e);
+    ctx().putImageData(G.snap, 0, 0);
+    drawShape(ctx(), G.tool, G.shapeStart.x, G.shapeStart.y, pos.x, pos.y, G.color, G.size, G.fillShapes);
+    G.strokes.push({
+      type: 'shape', kind: G.tool,
+      x1: G.shapeStart.x, y1: G.shapeStart.y,
+      x2: pos.x, y2: pos.y,
+      color: G.color, size: G.size, filled: G.fillShapes,
+    });
+    emitShape && emitShape(G.tool, G.shapeStart.x, G.shapeStart.y, pos.x, pos.y, G.color, G.size, G.fillShapes);
+    G.shapeStart = null;
+    G.snap       = null;
+    G.painting   = false;
+  }
+}
+
+function sprayDots(x, y, stroke) {
+  const radius = stroke.size * 5;
+  const dots   = Math.floor(stroke.size * 1.5);
+  for (let i = 0; i < dots; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const r     = Math.random() * radius;
+    stroke.dots.push({ x: x + Math.cos(angle) * r, y: y + Math.sin(angle) * r });
+  }
+}
+
+function drawShape(c, kind, x1, y1, x2, y2, color, sz, filled) {
+  c.strokeStyle = color;
+  c.fillStyle   = color;
+  c.lineWidth   = sz;
+  c.lineCap     = 'round';
+  c.lineJoin    = 'round';
+  c.beginPath();
+
+  switch (kind) {
+    case 'rect':
+      c.rect(x1, y1, x2 - x1, y2 - y1);
+      break;
+    case 'circle': {
+      const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+      const rx = Math.abs(x2 - x1) / 2, ry = Math.abs(y2 - y1) / 2;
+      c.ellipse(cx, cy, Math.max(rx, 1), Math.max(ry, 1), 0, 0, Math.PI * 2);
+      break;
+    }
+    case 'tri':
+      c.moveTo((x1 + x2) / 2, y1);
+      c.lineTo(x2, y2);
+      c.lineTo(x1, y2);
+      c.closePath();
+      break;
+    case 'line':
+      c.moveTo(x1, y1);
+      c.lineTo(x2, y2);
+      break;
+  }
+
+  if (filled && kind !== 'line') c.fill();
+  c.stroke();
+}
+
+function redraw() {
+  const c = cv(), x = ctx();
+  x.fillStyle = '#ffffff';
+  x.fillRect(0, 0, c.width, c.height);
+
+  G.strokes.forEach(s => {
+    if (s.type === 'pen') {
+      if (!s.points.length) return;
+      x.globalAlpha = s.alpha || 1;
+      x.beginPath();
+      x.strokeStyle = s.color; x.lineWidth = s.size;
+      x.lineCap = 'round'; x.lineJoin = 'round';
+      x.moveTo(s.points[0].x, s.points[0].y);
+      s.points.forEach(p => x.lineTo(p.x, p.y));
+      x.stroke();
+      x.globalAlpha = 1;
+    } else if (s.type === 'shape') {
+      drawShape(x, s.kind, s.x1, s.y1, s.x2, s.y2, s.color, s.size, s.filled);
+    } else if (s.type === 'fill') {
+      x.putImageData(s.img, 0, 0);
+    } else if (s.type === 'spray') {
+      x.fillStyle = s.color;
+      s.dots.forEach(d => {
+        x.beginPath();
+        x.arc(d.x, d.y, 1.2, 0, Math.PI * 2);
+        x.fill();
+      });
+    }
+  });
+}
+
+function clearCanvas() {
+  G.strokes = [];
+  const c = cv(), x = ctx();
+  x.fillStyle = '#ffffff';
+  x.fillRect(0, 0, c.width, c.height);
+  emitClear && emitClear();
+}
+
+function undoStroke() {
+  if (!G.strokes.length) return;
+  G.strokes.pop();
+  redraw();
+  emitUndo && emitUndo();
+  SFX.click();
+}
+
+/* ── Flood fill ── */
+function flood(sx, sy, fillColor) {
+  const c = cv(), x = ctx(), w = c.width, h = c.height;
+  const img = x.getImageData(0, 0, w, h);
+  const d   = img.data;
+  const i0  = (sy * w + sx) * 4;
+  const sr = d[i0], sg = d[i0+1], sb = d[i0+2], sa = d[i0+3];
+  const fc = hexToRgb(fillColor);
+  if (!fc || (sr===fc.r && sg===fc.g && sb===fc.b)) return;
+
+  const stack = [sx + sy * w];
+  const vis   = new Uint8Array(w * h);
+  vis[sx + sy * w] = 1;
+
+  function match(i) { return d[i]===sr && d[i+1]===sg && d[i+2]===sb && d[i+3]===sa; }
+  function setP(i)  { d[i]=fc.r; d[i+1]=fc.g; d[i+2]=fc.b; d[i+3]=255; }
+
+  while (stack.length) {
+    const p = stack.pop(), px = p % w, py = Math.floor(p / w), pi = p * 4;
+    if (!match(pi)) continue;
+    setP(pi);
+    [[px-1,py],[px+1,py],[px,py-1],[px,py+1]].forEach(([nx,ny]) => {
+      if (nx>=0 && nx<w && ny>=0 && ny<h) {
+        const np = nx + ny * w;
+        if (!vis[np]) { vis[np] = 1; stack.push(np); }
+      }
+    });
+  }
+  x.putImageData(img, 0, 0);
+  G.strokes.push({ type: 'fill', img: x.getImageData(0, 0, w, h) });
+  emitFill && emitFill(sx, sy, fillColor);
+  SFX.click();
+}
+
+function hexToRgb(h) {
+  h = (h||'').replace('#','');
+  if (h.length === 3) h = h.split('').map(c=>c+c).join('');
+  if (h.length !== 6) return null;
+  const n = parseInt(h, 16);
+  return { r: (n>>16)&255, g: (n>>8)&255, b: n&255 };
+}
+
+/* ── Tool selector ── */
+function setTool(t) {
+  G.tool = t;
+  G.shapeStart = null;
+  G.snap       = null;
+  clearInterval(sprayInterval);
+  document.querySelectorAll('.tbig').forEach(b => b.classList.remove('atool'));
+  const btn = document.getElementById('tl-' + t);
+  if (btn) btn.classList.add('atool');
+  if (TOOL_DEFAULTS[t] !== undefined) {
+    G.size = TOOL_DEFAULTS[t];
+    updateSizeDots();
+  }
+  SFX.click();
+}
+
+/* ── Palette builder ── */
+function buildPalette() {
+  const row = document.getElementById('pal-row');
+  row.innerHTML = '';
+  PAL.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'csw' + (c === G.color ? ' ac' : '');
+    d.style.cssText = `background:${c};${c==='#ffffff'?'outline:1px solid rgba(128,128,128,0.4)':''}`;
+    d.onclick = () => {
+      G.color = c;
+      if (G.tool === 'eraser') setTool('pen');
+      document.querySelectorAll('.csw').forEach(x => x.classList.remove('ac'));
+      d.classList.add('ac');
+    };
+    row.appendChild(d);
+  });
+
+  document.getElementById('c-custom').oninput = e => {
+    G.color = e.target.value;
+    if (G.tool === 'eraser') setTool('pen');
+    document.querySelectorAll('.csw').forEach(x => x.classList.remove('ac'));
+  };
+
+  document.getElementById('fill-chk').onchange = e => { G.fillShapes = e.target.checked; };
+
+  buildSizeDots();
+}
+
+function buildSizeDots() {
+  const wrap = document.getElementById('size-dots');
+  wrap.innerHTML = '';
+  BRUSH_SIZES.forEach(sz => {
+    const d = document.createElement('div');
+    d.className = 'size-dot' + (sz === G.size ? ' active' : '');
+    d.style.cssText = `width:${sz * 0.9 + 6}px;height:${sz * 0.9 + 6}px`;
+    d.title = sz + 'px';
+    d.onclick = () => { G.size = sz; updateSizeDots(); };
+    wrap.appendChild(d);
+  });
+}
+
+function updateSizeDots() {
+  document.querySelectorAll('.size-dot').forEach((d, i) => {
+    d.classList.toggle('active', BRUSH_SIZES[i] === G.size);
+  });
+}
+
+// ─────────────────────────────────────────
+//  Skribbl Ultimate — Game Logic
+// ─────────────────────────────────────────
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ── Toast notifications ── */
+function showToast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+/* ── Screen router ── */
+function showScreen(s) {
+  ['home','lobby','game','gameover'].forEach(x => {
+    const el = document.getElementById('s-' + x);
+    if (el) el.style.display = x === s ? '' : 'none';
+  });
+}
+
+/* ── Chat ── */
+function addMsg(text, type, sender) {
+  const feed = document.getElementById('chat-feed');
+  const wrap = document.createElement('div');
+  wrap.className = 'msg-wrap';
+  let html = '';
+  if (type === 'guess' && sender) {
+    html = `<div class="msg-name">${esc(sender)}</div><div class="msg-bubble">${esc(text)}</div>`;
+  } else if (type === 'correct') {
+    html = `<div class="msg-bubble correct">🎉 ${esc(text)}</div>`;
+  } else if (type === 'close') {
+    html = `<div class="msg-name">${esc(sender)}</div><div class="msg-bubble close-guess">🔥 ${esc(text)} <em style="opacity:0.7">(so close!)</em></div>`;
+  } else {
+    html = `<div class="msg-bubble system">${esc(text)}</div>`;
+  }
+  wrap.innerHTML = html;
+  feed.appendChild(wrap);
+  feed.scrollTop = feed.scrollHeight;
+}
+
+/* ── Scoreboard (sidebar) ── */
+function updateGamePlayers() {
+  const el     = document.getElementById('game-players');
+  const sorted = [...G.players].sort((a, b) => b.score - a.score);
+  el.innerHTML = sorted.map((p, i) => `
+    <div class="player-entry ${p.idx === G.drawer ? 'is-drawing' : ''} ${p.hasGuessed && p.idx !== G.drawer ? 'guessed' : ''}">
+      <div class="pe-rank">${i + 1}</div>
+      <div class="pe-av">${p.avatar}</div>
+      <div class="pe-info">
+        <div class="pe-name">${esc(p.name)}</div>
+        <div class="pe-score">${p.score} pts</div>
+      </div>
+      <div class="pe-badge">${p.idx === G.drawer ? '✏️' : p.hasGuessed ? '✅' : ''}</div>
+    </div>`
+  ).join('');
+}
+
+/* ── Animated score gain ── */
+function showScoreGain(name, gain) {
+  const el = document.querySelector(`.pe-name`);
+  if (!el) return;
+  const span = document.createElement('div');
+  span.className = 'score-gain';
+  span.textContent = '+' + gain;
+  span.style.cssText = 'position:fixed;font-size:16px;font-weight:900;color:#56f49a;z-index:1000;pointer-events:none';
+  const rect = el.getBoundingClientRect();
+  span.style.left = rect.left + 'px';
+  span.style.top  = rect.top  + 'px';
+  document.body.appendChild(span);
+  setTimeout(() => span.remove(), 1200);
+}
+
+/* ── Guess handling ── */
+function sendGuess() {
+  const inp  = document.getElementById('g-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+
+  if (G.drawer === 0) { addMsg('You are drawing! 🎨', 'system'); return; }
+  if (G.hasGuessed)   { addMsg('You already guessed it! ✅', 'system'); return; }
+
+  const normalGuess  = text.toLowerCase().trim();
+  const normalAnswer = G.word.toLowerCase().trim();
+
+  addMsg(text, 'guess', G.name);
+
+  if (normalGuess === normalAnswer) {
+    // Correct!
+    G.hasGuessed = true;
+    G.guessedCount++;
+    const timeBonus  = Math.round(500 * (G.timeLeft / G.drawTime));
+    const speedBonus = G.guessedCount === 1 ? 100 : 0; // first-guess bonus
+    const total      = timeBonus + speedBonus;
+
+    G.players[1].score    += total;
+    G.players[1].hasGuessed = true;
+    G.players[0].score    += 50;
+
+    addMsg(`${G.name} guessed the word! (+${total} pts)`, 'correct');
+    SFX.correct();
+    burstConfetti(window.innerWidth / 2, window.innerHeight / 2, 90);
+
+    showToast(`🎉 Correct! +${total} points`, 'correct');
+    document.getElementById('ginput-label').textContent = '✅ You got it!';
+    document.getElementById('g-input').classList.add('locked');
+    document.getElementById('g-input').disabled = true;
+
+    updateGamePlayers();
+
+    // reveal word to guesser
+    document.getElementById('g-word').textContent = G.word;
+
+  } else if (isCloseGuess(normalGuess, normalAnswer)) {
+    // Close guess
+    addMsg(text, 'close', G.name);
+    SFX.close();
+    showToast('So close! 🔥', 'warn');
+  } else {
+    SFX.wrong();
+  }
+}
+
+/* ── Timer ── */
+function startTimer() {
+  if (G.timer) clearInterval(G.timer);
+  G.timeLeft = G.drawTime;
+  const tb   = document.getElementById('g-timer');
+  const ring = document.getElementById('timer-ring');
+  const circumference = 113;
+  tb.textContent = G.timeLeft;
+  tb.classList.remove('urgent');
+  ring.classList.remove('urgent');
+  ring.style.strokeDashoffset = 0;
+
+  G.hintGiven = false;
+
+  G.timer = setInterval(() => {
+    G.timeLeft--;
+    tb.textContent = G.timeLeft;
+
+    // update circular timer
+    const pct    = G.timeLeft / G.drawTime;
+    const offset = circumference * (1 - pct);
+    ring.style.strokeDashoffset = offset;
+
+    if (G.timeLeft <= 10) {
+      tb.classList.add('urgent');
+      ring.classList.add('urgent');
+      SFX.tick();
+    }
+
+    // reveal a hint letter at 50% time
+    if (!G.hintGiven && G.timeLeft <= Math.floor(G.drawTime * 0.5) && G.drawer !== 0) {
+      G.hintGiven = true;
+      const hint = buildHint(G.word, 1);
+      document.getElementById('g-word').textContent = hint;
+      addMsg('💡 Hint: ' + hint.replace(/ /g,''), 'system');
+      showToast('💡 A letter revealed!', 'info');
+    }
+
+    // countdown beeps
+    if (G.timeLeft === 3 || G.timeLeft === 2 || G.timeLeft === 1) SFX.countdown();
+
+    if (G.timeLeft <= 0) endRound();
+  }, 1000);
+}
+
+/* ── Word pick ── */
+let wordPickTimer = null;
+
+function startWordPick() {
+  G.hasGuessed  = false;
+  G.hintGiven   = false;
+  G.guessedCount = 0;
+  G.players.forEach(p => p.hasGuessed = false);
+  clearCanvas();
+  G.strokes = [];
+
+  document.getElementById('g-round-num').textContent = G.round;
+  document.getElementById('g-max-rounds').textContent = G.maxRounds;
+  document.getElementById('g-word').textContent = '?  ?  ?';
+  document.getElementById('word-label').textContent = 'Drawer is choosing…';
+  document.getElementById('word-length').textContent = '';
+  document.getElementById('ginput-label').textContent = 'Type your guess ↓';
+  document.getElementById('g-input').classList.remove('locked');
+  document.getElementById('g-input').disabled = false;
+
+  const drawerName = G.players[0]?.name || '?';
+  document.getElementById('drawing-indicator').style.display = 'none';
+  document.getElementById('chat-title').textContent = G.drawer === 0 ? '💬 Chat' : 'Guess the word!';
+  document.getElementById('chat-header').querySelector('.chat-icon').textContent = G.drawer === 0 ? '✏️' : '💬';
+
+  addMsg(`Round ${G.round}/${G.maxRounds} — ${drawerName} is picking a word…`, 'system');
+  updateGamePlayers();
+
+  // show word choices if this player is the drawer
+  if (G.drawer === 0) {
+    const words = randWords(3);
+    G.wordOpts = words;
+    const container = document.getElementById('wmodal-words');
+    container.innerHTML = '';
+    words.forEach((w, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'wopt';
+      btn.textContent = w;
+      btn.onclick = () => pickWord(i);
+      container.appendChild(btn);
+    });
+    document.getElementById('w-modal').style.display = 'flex';
+
+    // 10-second auto-pick timer
+    let t = 10;
+    const fill = document.getElementById('wmodal-fill');
+    fill.style.width = '100%';
+    clearInterval(wordPickTimer);
+    wordPickTimer = setInterval(() => {
+      t--;
+      fill.style.width = (t / 10 * 100) + '%';
+      if (t <= 0) {
+        clearInterval(wordPickTimer);
+        pickWord(Math.floor(Math.random() * 3));
+      }
+    }, 1000);
+  } else {
+    // Non-drawer: show who is drawing
+    document.getElementById('drawing-indicator').style.display = '';
+    document.getElementById('drawer-name-tag').textContent = drawerName;
+  }
+}
+
+function pickWord(i) {
+  clearInterval(wordPickTimer);
+  G.word = G.wordOpts[i];
+  document.getElementById('w-modal').style.display = 'none';
+  document.getElementById('g-word').textContent = G.word;
+  document.getElementById('word-label').textContent = 'Your word:';
+  document.getElementById('word-length').textContent = `(${G.word.length} letters)`;
+  document.getElementById('drawing-indicator').style.display = 'none';
+  addMsg(`${G.players[0].name} is drawing! Word has ${G.word.length} letters.`, 'system');
+  SFX.wordPick();
+  SFX.roundStart();
+  startTimer();
+  updateGamePlayers();
+}
+
+/* ── Round end ── */
+function endRound() {
+  clearInterval(G.timer);
+
+  // reveal word to everyone
+  document.getElementById('g-word').textContent = G.word;
+  document.getElementById('word-label').textContent = 'The word was:';
+
+  SFX.gameOver();
+  addMsg(`⏱️ Time's up! The word was "${G.word}"`, 'system');
+
+  // show round-end overlay
+  document.getElementById('re-word-reveal').textContent = G.word;
+  const scoresEl = document.getElementById('re-scores');
+  const sorted   = [...G.players].sort((a, b) => b.score - a.score);
+  scoresEl.innerHTML = sorted.map(p => `
+    <div class="re-score-row">
+      <span style="font-size:18px">${p.avatar}</span>
+      <span style="font-size:13px;font-weight:800;flex:1">${esc(p.name)}</span>
+      <span style="font-size:15px;font-weight:900;color:var(--acc)">${p.score} pts</span>
+    </div>`
+  ).join('');
+  document.getElementById('round-end-overlay').style.display = 'flex';
+
+  setTimeout(() => {
+    document.getElementById('round-end-overlay').style.display = 'none';
+    if (G.round >= G.maxRounds) {
+      showGameOver();
+    } else {
+      G.round++;
+      startWordPick();
+    }
+  }, 3500);
+}
+
+/* ── Game over ── */
+function showGameOver() {
+  clearInterval(G.timer);
+  showScreen('gameover');
+  SFX.gameOver();
+  bigConfetti();
+
+  const sorted = [...G.players].sort((a, b) => b.score - a.score);
+  const medals = ['🥇','🥈','🥉'];
+  const podiumClasses = ['p1','p2','p3'];
+
+  // Podium (top 3)
+  const podium = document.getElementById('go-podium');
+  const top3   = sorted.slice(0, 3);
+  // Reorder for podium: 2nd, 1st, 3rd
+  const podiumOrder = [top3[1], top3[0], top3[2]].filter(Boolean);
+  const podiumPos   = [1, 0, 2]; // indices into podiumClasses
+
+  podium.innerHTML = '';
+  podiumOrder.forEach((p, i) => {
+    const realRank = sorted.indexOf(p);
+    const slot = document.createElement('div');
+    slot.className = 'podium-slot';
+    const blockClass = podiumClasses[realRank] || 'p3';
+    slot.innerHTML = `
+      <div class="podium-av">${p.avatar}</div>
+      <div class="podium-medal">${medals[realRank] || ''}</div>
+      <div class="podium-block ${blockClass}">
+        <div class="podium-name">${esc(p.name)}</div>
+        <div class="podium-score">${p.score}</div>
+      </div>`;
+    podium.appendChild(slot);
+  });
+
+  // Full list
+  document.getElementById('go-scores').innerHTML = sorted.map((p, i) => `
+    <div class="go-row">
+      <span style="font-size:20px">${medals[i] || '#' + (i + 1)}</span>
+      <span style="font-size:18px">${p.avatar}</span>
+      <div style="flex:1;font-size:14px;font-weight:800">${esc(p.name)}</div>
+      <div style="font-size:18px;font-weight:900;color:var(--acc)">${p.score}</div>
+    </div>`
+  ).join('');
+}
+
+// ─────────────────────────────────────────
+//  Skribbl Ultimate — Main Entry Point
+// ─────────────────────────────────────────
+
+/* ── GAME MODES ── */
+
+/* ══════════════════════════════════════════
+   MULTIPLAYER ENGINE — Supabase Realtime
+══════════════════════════════════════════ */
+
+let supabase = null;
+let channel  = null;
+let G_playerId = Math.random().toString(36).substr(2,9); // unique per tab
+
+// ── Connect to Supabase ──
+async function connectSupabase() {
+  const url = document.getElementById('sb-url').value.trim();
+  const key = document.getElementById('sb-key').value.trim();
+  const status = document.getElementById('sb-status');
+  if (!url || !key) { status.textContent = '⚠️ Both fields required'; return; }
+  status.textContent = 'Connecting...';
+  try {
+    supabase = window.supabase.createClient(url, key);
+    // test connection
+    const { error } = await supabase.from('_test').select('*').limit(1).maybeSingle();
+    // ignore table-not-found error, just check auth works
+    status.textContent = '✅ Connected!';
+    localStorage.setItem('sb_url', url);
+    localStorage.setItem('sb_key', key);
+    setTimeout(() => showScreen('home'), 800);
+  } catch(e) {
+    status.textContent = '❌ Failed: ' + (e.message || 'Check URL & key');
+  }
+}
+
+function skipToDemo() {
+  supabase = null;
+  showScreen('home');
+}
+
+// ── Channel helpers ──
+function joinChannel(roomId) {
+  if (channel) { try { supabase && supabase.removeChannel(channel); } catch(e){} }
+  if (!supabase) return;
+
+  channel = supabase.channel('skribbl:' + roomId, {
+    config: { broadcast: { self: true }, presence: { key: G_playerId } }
+  });
+
+  channel
+    .on('broadcast', { event: 'game' }, ({ payload }) => handleEvent(payload))
+    .on('presence',  { event: 'sync'  }, () => syncPresence())
+    .subscribe(status => {
+      if (status === 'SUBSCRIBED') {
+        console.log('Joined channel:', roomId);
+        // announce presence
+        channel.track({ playerId: G_playerId, name: G.name, avatar: G.avatar, isHost: G.isHost });
+      }
+    });
+}
+
+function syncPresence() {
+  if (!channel) return;
+  const state = channel.presenceState();
+  const present = Object.values(state).flat();
+  // Update players list from presence if not host
+  if (!G.isHost) {
+    const incoming = present.filter(p => p.playerId !== G_playerId);
+    incoming.forEach(p => {
+      if (!G.players.find(x => x.id === p.playerId)) {
+        G.players.push({ id: p.playerId, name: p.name, avatar: p.avatar, score: 0, idx: G.players.length, hasGuessed: false });
+        updateLobbyPlayers();
+        addMsg(p.name + ' joined! 👋', 'system');
+        SFX.join();
+      }
+    });
+  }
+}
+
+function broadcast(type, payload = {}) {
+  if (!channel) return;
+  channel.send({ type: 'broadcast', event: 'game', payload: { type, ...payload, senderId: G_playerId } });
+}
+
+// ── Event handler (all incoming events) ──
+function handleEvent(ev) {
+  if (ev.senderId === G_playerId) return; // ignore own events
+
+  switch (ev.type) {
+    case 'player_joined':
+      if (!G.players.find(p => p.id === ev.player.id)) {
+        G.players.push(ev.player);
+        updateLobbyPlayers();
+        addMsg(ev.player.name + ' joined! 👋', 'system');
+        SFX.join();
+        showToast(ev.player.name + ' joined!', 'success');
+        // host re-broadcasts full player list
+        if (G.isHost) broadcast('sync_players', { players: G.players });
+      }
+      break;
+
+    case 'sync_players':
+      // Host sends authoritative player list
+      if (!G.isHost) {
+        G.players = ev.players;
+        updateLobbyPlayers();
+      }
+      break;
+
+    case 'game_start':
+      G.maxRounds = ev.maxRounds;
+      G.drawTime  = ev.drawTime;
+      G.players   = ev.players;
+      G.drawerIdx = ev.drawerIdx || 0;
+      G.ready = false;
+      showScreen('game');
+      initCanvas();
+      buildPalette();
+      setTool('pen');
+      document.getElementById('chat-feed').innerHTML = '';
+      addMsg('Game started! Good luck 🎨', 'system');
+      SFX.roundStart();
+      break;
+
+    case 'word_options':
+      // Only the assigned drawer sees this
+      if (ev.drawerId === G_playerId) {
+        G.wordOpts = ev.words;
+        G.drawerIdx = ev.drawerIdx;
+        G.round = ev.round;
+        showWordModal(ev.words);
+      } else {
+        G.drawerIdx = ev.drawerIdx;
+        G.round = ev.round;
+        startWatcherTurn(ev.drawerName, ev.wordLen);
+      }
+      break;
+
+    case 'word_chosen':
+      // Non-drawers: start guessing
+      if (ev.drawerId !== G_playerId) {
+        G.word = '';           // don't know it
+        G.wordLen = ev.wordLen;
+        document.getElementById('g-word').textContent = Array(ev.wordLen).fill('_').join(' ');
+        document.getElementById('word-label').textContent = 'Guess the word:';
+        document.getElementById('word-length').textContent = '(' + ev.wordLen + ' letters)';
+        document.getElementById('w-modal').style.display = 'none';
+        addMsg(ev.drawerName + ' is drawing! Word has ' + ev.wordLen + ' letters.', 'system');
+        startTimer();
+      }
+      updateGamePlayers();
+      break;
+
+    case 'draw_start':
+      if (ev.drawerId !== G_playerId) {
+        const s = { type:'pen', color:ev.color, size:ev.size, alpha:ev.alpha, points:[{x:ev.x,y:ev.y}] };
+        G.remoteStrokes.push(s);
+        const x = ctx(); x.beginPath(); x.moveTo(ev.x, ev.y);
+      }
+      break;
+
+    case 'draw_move':
+      if (ev.drawerId !== G_playerId) {
+        const s = G.remoteStrokes[G.remoteStrokes.length - 1];
+        if (s) {
+          s.points.push({x:ev.x, y:ev.y});
+          const c = ctx();
+          c.globalAlpha = s.alpha;
+          c.lineTo(ev.x, ev.y);
+          c.strokeStyle = s.color; c.lineWidth = s.size;
+          c.lineCap = 'round'; c.lineJoin = 'round';
+          c.stroke(); c.globalAlpha = 1;
+        }
+      }
+      break;
+
+    case 'draw_end':
+      if (ev.drawerId !== G_playerId) { ctx().beginPath(); }
+      break;
+
+    case 'shape_drawn':
+      if (ev.drawerId !== G_playerId) {
+        G.strokes.push({ type:'shape', kind:ev.kind, x1:ev.x1,y1:ev.y1,x2:ev.x2,y2:ev.y2, color:ev.color, size:ev.size, filled:ev.filled });
+        redraw();
+      }
+      break;
+
+    case 'fill_applied':
+      if (ev.drawerId !== G_playerId) {
+        flood(ev.x, ev.y, ev.color, true);
+      }
+      break;
+
+    case 'canvas_clear':
+      if (ev.drawerId !== G_playerId) {
+        G.strokes = []; G.remoteStrokes = [];
+        const c = cv(), x = ctx();
+        x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      }
+      break;
+
+    case 'canvas_undo':
+      if (ev.drawerId !== G_playerId) {
+        G.strokes.pop(); redraw();
+      }
+      break;
+
+    case 'guess':
+      addMsg(ev.text, 'guess', ev.name);
+      // Check if correct (host validates)
+      if (G.isHost && G.word) {
+        const ng = ev.text.toLowerCase().trim();
+        const na = G.word.toLowerCase().trim();
+        if (ng === na) {
+          const bonus = Math.round(500 * (G.timeLeft / G.drawTime)) + (G.guessedCount === 0 ? 100 : 0);
+          G.guessedCount++;
+          // update scores
+          const guesser = G.players.find(p => p.id === ev.playerId);
+          const drawer  = G.players[G.drawerIdx];
+          if (guesser) guesser.score += bonus;
+          if (drawer)  drawer.score  += 50;
+          if (guesser) guesser.hasGuessed = true;
+          broadcast('correct_guess', { playerId: ev.playerId, playerName: ev.name, bonus, players: G.players });
+          // check all guessed
+          const guessers = G.players.filter((_, i) => i !== G.drawerIdx);
+          if (guessers.every(p => p.hasGuessed)) setTimeout(endRound, 1500);
+        } else if (isCloseGuess(ng, na)) {
+          broadcast('close_guess', { playerId: ev.playerId, text: ev.text, name: ev.name });
+        }
+      }
+      break;
+
+    case 'correct_guess':
+      G.players = ev.players;
+      addMsg(ev.playerName + ' guessed it! 🎉', 'correct');
+      SFX.correct();
+      burstConfetti(window.innerWidth/2, window.innerHeight/2, 60);
+      showToast('🎉 ' + ev.playerName + ' guessed!', 'correct');
+      if (ev.playerId === G_playerId) {
+        G.hasGuessed = true;
+        document.getElementById('ginput-label').textContent = '✅ You got it!';
+        document.getElementById('g-input').classList.add('locked');
+        document.getElementById('g-input').disabled = true;
+        document.getElementById('g-word').textContent = G.wordRevealed || '?';
+      }
+      updateGamePlayers();
+      break;
+
+    case 'close_guess':
+      if (ev.playerId !== G_playerId) {
+        addMsg(ev.text, 'close', ev.name);
+        SFX.close(); showToast('So close! 🔥', 'warn');
+      }
+      break;
+
+    case 'hint':
+      if (!G.hasGuessed && !isDrawer()) {
+        document.getElementById('g-word').textContent = ev.hint;
+        addMsg('💡 Hint: ' + ev.hint.replace(/ /g,''), 'system');
+        showToast('💡 A letter revealed!', 'info');
+      }
+      break;
+
+    case 'round_end':
+      G.players = ev.players;
+      document.getElementById('g-word').textContent = ev.word;
+      document.getElementById('word-label').textContent = 'The word was:';
+      addMsg('⏱️ The word was "' + ev.word + '"', 'system');
+      showRoundEndOverlay(ev.word, ev.players);
+      clearInterval(G.timer);
+      setTimeout(() => {
+        document.getElementById('round-end-overlay').style.display = 'none';
+        if (ev.isLastRound) showGameOver();
+        else {
+          G.round++;
+          if (!G.isHost) startWatcherRound();
+        }
+      }, 3500);
+      break;
+
+    case 'timer_sync':
+      // Host periodically syncs timer to prevent drift
+      G.timeLeft = ev.timeLeft;
+      document.getElementById('g-timer').textContent = ev.timeLeft;
+      break;
+
+    case 'game_over':
+      G.players = ev.players;
+      showGameOver();
+      break;
+  }
+}
+
+// ── Draw event emitters (wrap existing canvas functions) ──
+let _lastBroadcastPos = null;
+let _drawThrottle = 0;
+
+function emitDrawStart(x, y, color, size, alpha) {
+  if (!isDrawer()) return;
+  broadcast('draw_start', { drawerId: G_playerId, x, y, color, size, alpha });
+}
+function emitDrawMove(x, y) {
+  if (!isDrawer()) return;
+  const now = Date.now();
+  if (now - _drawThrottle < 16) return; // ~60fps
+  _drawThrottle = now;
+  broadcast('draw_move', { drawerId: G_playerId, x, y });
+}
+function emitDrawEnd() {
+  if (!isDrawer()) return;
+  broadcast('draw_end', { drawerId: G_playerId });
+}
+function emitShape(kind, x1, y1, x2, y2, color, size, filled) {
+  if (!isDrawer()) return;
+  broadcast('shape_drawn', { drawerId: G_playerId, kind, x1, y1, x2, y2, color, size, filled });
+}
+function emitFill(x, y, color) {
+  if (!isDrawer()) return;
+  broadcast('fill_applied', { drawerId: G_playerId, x, y, color });
+}
+function emitClear() {
+  if (!isDrawer()) return;
+  broadcast('canvas_clear', { drawerId: G_playerId });
+}
+function emitUndo() {
+  if (!isDrawer()) return;
+  broadcast('canvas_undo', { drawerId: G_playerId });
+}
+
+function isDrawer() {
+  return G.isHost ? G.drawer === 0 : (G.players[G.drawerIdx]?.id === G_playerId);
+}
+
+/* ══════════════════════════════════════════
+   MAIN — MULTIPLAYER-AWARE VERSION
+══════════════════════════════════════════ */
+
+const MODES = {
+  classic:  { rounds:3,  drawTime:60,  label:'🎮 Classic · 3 rounds · 60s' },
+  blitz:    { rounds:5,  drawTime:30,  label:'⚡ Blitz · 5 rounds · 30s'   },
+  marathon: { rounds:10, drawTime:90,  label:'🏃 Marathon · 10 rounds · 90s'},
+};
+
+const G = {
+  name:'', avatar:'🐶', room:'', isHost:true, mode:'classic',
+  players:[], drawer:0, drawerIdx:0,
+  word:'', wordLen:0, wordRevealed:'', wordOpts:[],
+  round:1, maxRounds:3, drawTime:60, timeLeft:60,
+  timer:null, hasGuessed:false, hintGiven:false, guessedCount:0,
+  strokes:[], remoteStrokes:[],
+  color:'#111111', size:4, tool:'pen', fillShapes:true,
+  painting:false, shapeStart:null, snap:null, lastPos:null, ready:false,
+  currentPreset:'ember',
+};
+
+const EMOJIS=['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🦄'];
+
+function buildAvatars() {
+  const grid = document.getElementById('av-grid'); grid.innerHTML='';
+  EMOJIS.forEach(e=>{
+    const d=document.createElement('div'); d.className='av'+(e===G.avatar?' sel':''); d.textContent=e;
+    d.onclick=()=>{G.avatar=e;document.querySelectorAll('.av').forEach(x=>x.classList.remove('sel'));d.classList.add('sel');SFX.click()};
+    grid.appendChild(d);
+  });
+}
+
+function selectMode(mode) {
+  G.mode=mode;
+  document.querySelectorAll('.mode-card').forEach(el=>el.classList.remove('active'));
+  document.getElementById('mode-'+mode).classList.add('active');
+  SFX.click();
+}
+
+function validateHome() {
+  const n=document.getElementById('h-name').value.trim(), r=document.getElementById('h-room').value.trim();
+  document.getElementById('btn-c').disabled=!n;
+  document.getElementById('btn-j').disabled=!n||r.length<4;
+}
+
+function doCreate() {
+  const n=document.getElementById('h-name').value.trim(); if(!n)return;
+  const cfg=MODES[G.mode];
+  G.name=n; G.isHost=true; G.maxRounds=cfg.rounds; G.drawTime=cfg.drawTime;
+  G.room=Math.random().toString(36).substr(2,6).toUpperCase();
+  G.players=[{id:G_playerId,name:n,avatar:G.avatar,score:0,idx:0,hasGuessed:false}];
+  document.getElementById('l-code').textContent=G.room;
+  document.getElementById('btn-start').style.display='';
+  document.getElementById('l-wait').style.display='none';
+  document.getElementById('player-count').textContent=G.players.length;
+  document.getElementById('game-settings-display').textContent=cfg.label;
+  updateLobbyPlayers(); showScreen('lobby'); SFX.click();
+  if(supabase) joinChannel(G.room);
+}
+
+function doJoin() {
+  const n=document.getElementById('h-name').value.trim(), r=document.getElementById('h-room').value.trim();
+  if(!n||!r) return;
+  const cfg=MODES[G.mode];
+  G.name=n; G.isHost=false; G.maxRounds=cfg.rounds; G.drawTime=cfg.drawTime; G.room=r.toUpperCase();
+  const me={id:G_playerId,name:n,avatar:G.avatar,score:0,idx:-1,hasGuessed:false};
+  G.players=[me];
+  document.getElementById('l-code').textContent=G.room;
+  document.getElementById('btn-start').style.display='none';
+  document.getElementById('l-wait').style.display='';
+  document.getElementById('player-count').textContent='...';
+  document.getElementById('game-settings-display').textContent=cfg.label;
+  updateLobbyPlayers(); showScreen('lobby'); SFX.join();
+
+  if(supabase) {
+    joinChannel(G.room);
+    // tell host we joined
+    setTimeout(()=>{
+      broadcast('player_joined',{player:{id:G_playerId,name:n,avatar:G.avatar,score:0,idx:-1,hasGuessed:false}});
+      addMsg('Waiting for host to start...','system');
+    },800);
+  } else {
+    // demo mode fallback
+    G.players=[{id:'host',name:'Host',avatar:'🦁',score:0,idx:0,hasGuessed:false},me];
+    me.idx=1; updateLobbyPlayers();
+    setTimeout(()=>addMsg('Demo mode — only you can see this.','system'),500);
+  }
+}
+
+function updateLobbyPlayers() {
+  const el=document.getElementById('l-players');
+  el.innerHTML=G.players.map((p,i)=>`
+    <div class="pchip">
+      <div style="font-size:20px">${p.avatar}</div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:800">${esc(p.name)}${i===0?' 👑':''}</div>
+        <div style="font-size:10px;opacity:.45">${p.score} pts</div>
+      </div>
+    </div>`).join('');
+  document.getElementById('player-count').textContent=G.players.length;
+}
+
+function copyCode() {
+  navigator.clipboard&&navigator.clipboard.writeText(G.room);
+  const el=document.getElementById('l-code'),orig=el.textContent;
+  el.textContent='Copied!'; setTimeout(()=>el.textContent=orig,1300);
+  showToast('Room code copied! 📋','success'); SFX.click();
+}
+
+function startGame() {
+  if(!G.isHost) return;
+  G.ready=false; G.round=1; G.drawer=0; G.drawerIdx=0;
+  // assign indices
+  G.players.forEach((p,i)=>p.idx=i);
+  // broadcast to all
+  broadcast('game_start',{maxRounds:G.maxRounds,drawTime:G.drawTime,players:G.players,drawerIdx:0});
+  showScreen('game'); initCanvas(); buildPalette(); setTool('pen');
+  document.getElementById('chat-feed').innerHTML='';
+  addMsg('Game started! Good luck 🎨','system');
+  SFX.roundStart();
+  setTimeout(startWordPick,600);
+}
+
+function startWordPick() {
+  G.hasGuessed=false; G.hintGiven=false; G.guessedCount=0;
+  G.players.forEach(p=>p.hasGuessed=false);
+  clearCanvas(); G.strokes=[]; G.remoteStrokes=[];
+  document.getElementById('g-round-num').textContent=G.round;
+  document.getElementById('g-max-rounds').textContent=G.maxRounds;
+  document.getElementById('g-word').textContent='?  ?  ?';
+  document.getElementById('word-label').textContent='Drawer is choosing...';
+  document.getElementById('word-length').textContent='';
+  document.getElementById('ginput-label').textContent='Type your guess ↓';
+  document.getElementById('g-input').classList.remove('locked');
+  document.getElementById('g-input').disabled=false;
+  document.getElementById('drawing-indicator').style.display='none';
+
+  const drawerPlayer = G.players[G.drawerIdx] || G.players[0];
+  const drawerIsMe   = drawerPlayer?.id === G_playerId || G.drawer === 0;
+
+  addMsg('Round '+G.round+'/'+G.maxRounds+' — '+drawerPlayer?.name+' is picking...','system');
+  updateGamePlayers();
+
+  if(drawerIsMe) {
+    const words=randWords(3); G.wordOpts=words;
+    showWordModal(words);
+    if(supabase) {
+      broadcast('word_options',{
+        words, drawerIdx:G.drawerIdx, drawerName:drawerPlayer?.name,
+        wordLen:0, round:G.round, drawerId:G_playerId
+      });
+    }
+  } else {
+    document.getElementById('drawing-indicator').style.display='';
+    document.getElementById('drawer-name-tag').textContent=drawerPlayer?.name||'?';
+    document.getElementById('chat-title').textContent='Guess the word!';
+  }
+}
+
+function showWordModal(words) {
+  const container=document.getElementById('wmodal-words');
+  container.innerHTML='';
+  words.forEach((w,i)=>{
+    const btn=document.createElement('button'); btn.className='wopt'; btn.textContent=w;
+    btn.onclick=()=>pickWord(i); container.appendChild(btn);
+  });
+  document.getElementById('w-modal').style.display='flex';
+  let t=10; const fill=document.getElementById('wmodal-fill');
+  fill.style.width='100%';
+  clearInterval(window._wpt);
+  window._wpt=setInterval(()=>{t--;fill.style.width=(t/10*100)+'%';if(t<=0){clearInterval(window._wpt);pickWord(Math.floor(Math.random()*3))}},1000);
+}
+
+function startWatcherTurn(drawerName, wordLen) {
+  document.getElementById('drawing-indicator').style.display='';
+  document.getElementById('drawer-name-tag').textContent=drawerName||'?';
+  document.getElementById('chat-title').textContent='Guess the word!';
+  if(wordLen) {
+    document.getElementById('g-word').textContent=Array(wordLen).fill('_').join(' ');
+    document.getElementById('word-length').textContent='('+wordLen+' letters)';
+  }
+}
+
+function startWatcherRound() {
+  G.hasGuessed=false; G.hintGiven=false;
+  G.players.forEach(p=>p.hasGuessed=false);
+  document.getElementById('ginput-label').textContent='Type your guess ↓';
+  document.getElementById('g-input').classList.remove('locked');
+  document.getElementById('g-input').disabled=false;
+  updateGamePlayers();
+}
+
+function pickWord(i) {
+  clearInterval(window._wpt);
+  G.word=G.wordOpts[i];
+  document.getElementById('w-modal').style.display='none';
+  document.getElementById('g-word').textContent=G.word;
+  document.getElementById('word-label').textContent='Your word:';
+  document.getElementById('word-length').textContent='('+G.word.length+' letters)';
+  document.getElementById('drawing-indicator').style.display='none';
+  document.getElementById('chat-title').textContent='💬 Chat';
+  addMsg("You're drawing: "+G.word,'system');
+  if(supabase) {
+    const drawerPlayer=G.players[G.drawerIdx]||G.players[0];
+    broadcast('word_chosen',{
+      drawerId:G_playerId, drawerName:drawerPlayer?.name,
+      wordLen:G.word.length, round:G.round
+    });
+  }
+  SFX.wordPick(); SFX.roundStart();
+  startTimer(); updateGamePlayers();
+}
+
+function startTimer() {
+  if(G.timer) clearInterval(G.timer);
+  G.timeLeft=G.drawTime;
+  const tb=document.getElementById('g-timer'),ring=document.getElementById('timer-ring'),circ=113;
+  tb.textContent=G.timeLeft; tb.classList.remove('urgent'); ring.classList.remove('urgent'); ring.style.strokeDashoffset=0;
+  G.hintGiven=false;
+  let syncTick=0;
+  G.timer=setInterval(()=>{
+    G.timeLeft--;
+    tb.textContent=G.timeLeft;
+    ring.style.strokeDashoffset=circ*(1-G.timeLeft/G.drawTime);
+    if(G.timeLeft<=10){tb.classList.add('urgent');ring.classList.add('urgent');SFX.tick()}
+    // host syncs timer every 5s to prevent drift
+    if(G.isHost&&++syncTick%5===0) broadcast('timer_sync',{timeLeft:G.timeLeft});
+    // hint at 50% (host sends it)
+    if(!G.hintGiven&&G.timeLeft<=Math.floor(G.drawTime*.5)&&G.isHost&&G.word){
+      G.hintGiven=true;
+      const hint=buildHint(G.word,1);
+      broadcast('hint',{hint});
+      addMsg('💡 Hint: '+hint.replace(/ /g,''),'system');
+      showToast('💡 A letter revealed!','info');
+    }
+    if(G.timeLeft===3||G.timeLeft===2||G.timeLeft===1) SFX.countdown();
+    if(G.timeLeft<=0) endRound();
+  },1000);
+}
+
+function sendGuess() {
+  const inp=document.getElementById('g-input'); const text=inp.value.trim(); if(!text)return; inp.value='';
+  const drawerPlayer=G.players[G.drawerIdx]||G.players[0];
+  const meIsDrawer=drawerPlayer?.id===G_playerId||(G.drawer===0&&G.isHost&&!supabase);
+  if(meIsDrawer){addMsg("You're drawing! 🎨",'system');return}
+  if(G.hasGuessed){addMsg('Already guessed it! ✅','system');return}
+
+  if(supabase) {
+    broadcast('guess',{text,name:G.name,playerId:G_playerId});
+    addMsg(text,'guess',G.name);
+  } else {
+    // demo fallback — local validation
+    addMsg(text,'guess',G.name);
+    const ng=text.toLowerCase().trim(),na=G.word.toLowerCase().trim();
+    if(ng===na){
+      G.hasGuessed=true; G.guessedCount++;
+      const total=Math.round(500*(G.timeLeft/G.drawTime))+(G.guessedCount===1?100:0);
+      G.players[1]&&(G.players[1].score+=total); G.players[0]&&(G.players[0].score+=50);
+      addMsg(G.name+' guessed the word! (+'+total+' pts)','correct');
+      SFX.correct(); burstConfetti(innerWidth/2,innerHeight/2,90);
+      showToast('🎉 Correct! +'+total+' points','correct');
+      document.getElementById('ginput-label').textContent='✅ You got it!';
+      document.getElementById('g-input').classList.add('locked');
+      document.getElementById('g-input').disabled=true;
+      document.getElementById('g-word').textContent=G.word;
+      updateGamePlayers();
+    } else if(isCloseGuess(ng,na)){
+      addMsg(text,'close',G.name); SFX.close(); showToast('So close! 🔥','warn');
+    } else SFX.wrong();
+  }
+}
+
+function showRoundEndOverlay(word, players) {
+  document.getElementById('re-word-reveal').textContent=word;
+  const sorted=[...players].sort((a,b)=>b.score-a.score);
+  document.getElementById('re-scores').innerHTML=sorted.map(p=>`
+    <div class="re-score-row">
+      <span style="font-size:18px">${p.avatar}</span>
+      <span style="font-size:13px;font-weight:800;flex:1">${esc(p.name)}</span>
+      <span style="font-size:15px;font-weight:900;color:var(--acc)">${p.score} pts</span>
+    </div>`).join('');
+  document.getElementById('round-end-overlay').style.display='flex';
+}
+
+function endRound() {
+  if(!G.isHost) return; // host drives round end
+  clearInterval(G.timer);
+  const isLast = G.round>=G.maxRounds;
+  broadcast('round_end',{word:G.word,players:G.players,isLastRound:isLast});
+  document.getElementById('g-word').textContent=G.word;
+  document.getElementById('word-label').textContent='The word was:';
+  addMsg('⏱️ The word was "'+G.word+'"','system');
+  showRoundEndOverlay(G.word,G.players);
+  setTimeout(()=>{
+    document.getElementById('round-end-overlay').style.display='none';
+    if(isLast){
+      broadcast('game_over',{players:G.players});
+      showGameOver();
+    } else {
+      G.round++;
+      G.drawerIdx=(G.drawerIdx+1)%G.players.length;
+      broadcast('word_options',{
+        words:randWords(3), drawerIdx:G.drawerIdx,
+        drawerName:G.players[G.drawerIdx]?.name,
+        wordLen:0, round:G.round,
+        drawerId:G.players[G.drawerIdx]?.id
+      });
+      // if host is the next drawer, show modal
+      if(G.players[G.drawerIdx]?.id===G_playerId) startWordPick();
+      else startWatcherRound();
+    }
+  },3500);
+}
+
+function showGameOver() {
+  clearInterval(G.timer); showScreen('gameover'); SFX.gameOver(); bigConfetti();
+  const sorted=[...G.players].sort((a,b)=>b.score-a.score),medals=['🥇','🥈','🥉'],PC=['p1','p2','p3'];
+  const podium=document.getElementById('go-podium'),top3=sorted.slice(0,3);
+  const po=[top3[1],top3[0],top3[2]].filter(Boolean);
+  podium.innerHTML='';
+  po.forEach(p=>{const ri=sorted.indexOf(p),slot=document.createElement('div');slot.className='podium-slot';slot.innerHTML=`<div class="podium-av">${p.avatar}</div><div class="podium-medal">${medals[ri]||''}</div><div class="podium-block ${PC[ri]||'p3'}"><div class="podium-name">${esc(p.name)}</div><div class="podium-score">${p.score}</div></div>`;podium.appendChild(slot)});
+  document.getElementById('go-scores').innerHTML=sorted.map((p,i)=>`<div class="go-row"><span style="font-size:20px">${medals[i]||'#'+(i+1)}</span><span style="font-size:18px">${p.avatar}</span><div style="flex:1;font-size:14px;font-weight:800">${esc(p.name)}</div><div style="font-size:18px;font-weight:900;color:var(--acc)">${p.score}</div></div>`).join('');
+}
+
+function updateGamePlayers() {
+  const el=document.getElementById('game-players');
+  const sorted=[...G.players].sort((a,b)=>b.score-a.score);
+  el.innerHTML=sorted.map((p,i)=>`<div class="player-entry ${p.idx===G.drawerIdx?'is-drawing':''} ${p.hasGuessed&&p.idx!==G.drawerIdx?'guessed':''}"><div class="pe-rank">${i+1}</div><div class="pe-av">${p.avatar}</div><div class="pe-info"><div class="pe-name">${esc(p.name)}${p.id===G_playerId?' (you)':''}</div><div class="pe-score">${p.score} pts</div></div><div class="pe-badge">${p.idx===G.drawerIdx?'✏️':p.hasGuessed?'✅':''}</div></div>`).join('');
+}
+
+function playAgain() {
+  G.players.forEach(p=>{p.score=0;p.hasGuessed=false});
+  G.round=1; G.drawer=0; G.drawerIdx=0; G.ready=false;
+  showScreen('game'); initCanvas(); buildPalette(); setTool('pen');
+  document.getElementById('chat-feed').innerHTML='';
+  if(G.isHost){
+    broadcast('game_start',{maxRounds:G.maxRounds,drawTime:G.drawTime,players:G.players,drawerIdx:0});
+    addMsg("Another round! Let's go 🔥",'system'); SFX.roundStart();
+    setTimeout(startWordPick,600);
+  }
+}
+
+function goHome() {
+  clearInterval(G.timer);
+  if(channel&&supabase){try{supabase.removeChannel(channel)}catch(e){}}
+  channel=null; G.ready=false; G.players=[]; G.word=''; G.round=1; G.strokes=[]; G.remoteStrokes=[]; G.hasGuessed=false; G.hintGiven=false;
+  document.getElementById('chat-feed').innerHTML='';
+  showScreen('home'); SFX.click();
+}
+
+document.getElementById('h-name').addEventListener('input',validateHome);
+document.getElementById('h-room').addEventListener('input',function(){this.value=this.value.toUpperCase();validateHome()});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z')undoStroke()});
+
+/* BOOT */
+buildAvatars();
+applyPreset('ember');
+buildCustomPanel&&buildCustomPanel();
+// Try to restore saved Supabase creds
+const _sbUrl=localStorage.getItem('sb_url'),_sbKey=localStorage.getItem('sb_key');
+if(_sbUrl&&_sbKey){
+  document.getElementById('sb-url').value=_sbUrl;
+  document.getElementById('sb-key').value=_sbKey;
+  connectSupabase().then(()=>{}).catch(()=>{});
+} else {
+  showScreen('setup');
+}
+
+</script>
+</body>
+</html>
